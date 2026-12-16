@@ -1,0 +1,395 @@
+/* =====================================================================
+     [CARD REPLICA] card_rep_images 레퍼런스 카드(앞면/뒷면) 재현 스타일
+     ===================================================================== */
+  :root {
+    --rep-blue: #12a0e4;
+    --rep-blue-deep: #0a63ac;
+    --rep-navy: #111a4e;
+    --rep-cyan: #22c6e6;
+    --rep-pink: #ef3f93;
+    --rep-yellow: #ffd21f;
+  }
+
+  .aipri-card {
+    border: 6px solid var(--rep-blue);
+    border-radius: 12px;
+    background: var(--rep-navy);
+    box-shadow: 0 0 0 2px rgba(255,255,255,.95), 0 16px 30px rgba(8,32,76,.34);
+  }
+  .aipri-card::before {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    z-index: 40;
+    border: 1px solid rgba(255,255,255,.5);
+    border-radius: 7px;
+    pointer-events: none;
+  }
+  .card-holo-sparkles { display: none; }
+
+  /* ---------- 앞면(FRONT) ---------- */
+  #frontCard {
+    border-color: var(--rep-pink);
+    background:
+      radial-gradient(ellipse at 50% 34%, rgba(255,255,255,.66), transparent 58%),
+      linear-gradient(145deg, #ffe3f2 0%, #ffb6da 34%, #ff86bf 60%, #ffd7ec 100%);
+  }
+  .card-holo-bg {
+    background:
+      radial-gradient(circle at 18% 22%, rgba(255,255,255,.85) 0 2px, transparent 3px),
+      radial-gradient(circle at 82% 30%, rgba(255,244,150,.9) 0 3px, transparent 4px),
+      repeating-linear-gradient(132deg, transparent 0 26px, rgba(255,255,255,.16) 27px 29px, transparent 30px 55px);
+    background-size: 46px 46px, 63px 63px, auto;
+    opacity: .9;
+  }
+  .char-image-layer {
+    border: 0;
+    background: transparent;
+    border-radius: 8px;
+  }
+  .char-image-layer:not(.has-image) {
+    border: 2px dashed rgba(255,255,255,.85);
+    border-radius: 16px;
+    background: rgba(255,255,255,.06);
+  }
+  .char-image-layer img { object-fit: contain; }
+
+  /* 이름 리본: 좌상단 청록 사선 배너 */
+  .front-top-ribbon {
+    background: linear-gradient(100deg, #0f9fd8, #3fd0ee 62%, #b3f4ff);
+    color: #fff;
+    border: 0;
+    border-radius: 0;
+    clip-path: polygon(0 0, 100% 0, 100% 52%, 0 100%);
+    padding: 6px 20px 16px 12px;
+    font: 700 17px/1.1 'Jua', sans-serif;
+    text-shadow: 0 1px 2px #0a72a8;
+    filter: drop-shadow(0 2px 3px rgba(0,70,130,.35));
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+  /* 카드 코드 배지: 우상단 */
+  .front-code-badge {
+    background: linear-gradient(180deg, #3fb9ee, #0a6dbd);
+    border: 2px solid #fff;
+    border-radius: 7px;
+    color: #fff;
+    font: 900 11px/1 'Black Han Sans', sans-serif;
+    letter-spacing: .4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 5px rgba(0,40,90,.35);
+    text-shadow: 0 1px 1px rgba(0,50,110,.6);
+  }
+  /* POWER 삼각형 */
+  .front-bp-triangle {
+    background: linear-gradient(150deg, #ffe86b 0%, #97e07a 28%, #63d4ff 62%, #8fa2ff 100%);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 9px;
+    gap: 0;
+    filter: drop-shadow(0 3px 5px rgba(90,0,70,.32));
+  }
+  .front-bp-triangle::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(3.5% 4%, 96.5% 4%, 50% 95%);
+    background: linear-gradient(168deg, rgba(255,255,255,.62), rgba(196,140,236,.34) 52%, rgba(84,52,140,.38));
+  }
+  .front-bp-triangle > * { position: relative; z-index: 1; }
+  .front-bp-triangle .bp-title {
+    color: #fff570;
+    font: 900 12px/1 'Black Han Sans', sans-serif;
+    letter-spacing: 1px;
+    text-shadow: 0 1px 0 #c8860a, 0 2px 3px rgba(70,0,60,.5);
+  }
+  .front-bp-triangle .bp-val {
+    font: 900 30px/1 'Black Han Sans', sans-serif;
+    color: #fff;
+    background: none;
+    -webkit-text-stroke: 1px #fff;
+    -webkit-text-fill-color: #fff;
+    text-shadow:
+      -2px 0 0 #ff4fa3, 2px 0 0 #ff4fa3, 0 -2px 0 #ff4fa3, 0 2px 0 #ff4fa3,
+      -2px -2px 0 #ff4fa3, 2px -2px 0 #ff4fa3, -2px 2px 0 #ff4fa3, 2px 2px 0 #ff4fa3,
+      0 4px 5px rgba(110,0,80,.42);
+    filter: none;
+  }
+  .front-bp-triangle .bp-unit {
+    color: #fff570;
+    font: 900 12px/1 'Black Han Sans', sans-serif;
+    text-shadow: 0 1px 0 #c8860a, 0 1px 2px rgba(70,0,60,.5);
+  }
+  /* 브랜드 엠블럼(ANIMAL) */
+  .front-brand-emblem {
+    background: #fff;
+    border: 2px solid #fff;
+    border-radius: 14px;
+    box-shadow: 0 3px 7px rgba(120,0,80,.3), inset 0 0 0 2px #ffc9e4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+  }
+  .front-brand-emblem .brand-icon { font-size: 22px; line-height: 1; }
+  .front-brand-emblem .brand-text {
+    color: #12a0e4;
+    font: 900 11px/1 'Black Han Sans', sans-serif;
+    -webkit-text-stroke: .4px #fff;
+  }
+  /* 코디 이름 리본: 하단 사선 배너 */
+  .front-coord-ribbon {
+    background: linear-gradient(100deg, #ff5aa8 0%, #c56bdc 46%, #46c3f5 100%);
+    border: 2px solid #fff;
+    border-radius: 5px;
+    clip-path: polygon(2% 0, 100% 0, 98% 100%, 0 100%);
+    color: #fff;
+    font: 700 13px/1 'Jua', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(90,0,70,.3);
+    text-shadow: 0 1px 2px rgba(90,0,70,.5);
+  }
+  /* 등급 별 */
+  .front-stars-box {
+    color: #ffd21f;
+    font: 900 22px/1 'Black Han Sans', sans-serif;
+    letter-spacing: -1px;
+    -webkit-text-stroke: 1px #fff;
+    text-shadow: 0 2px 0 #e08a00, 0 0 7px rgba(255,255,255,.9);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  /* ---------- 뒷면(BACK) ---------- */
+  .back-card {
+    border-color: var(--rep-blue);
+    background: var(--rep-navy);
+  }
+  .back-mesh {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      radial-gradient(circle, rgba(255,255,255,.9) 1px, transparent 1.7px) 0 0 / 27px 27px,
+      repeating-linear-gradient(60deg, transparent 0 23px, rgba(86,193,255,.26) 23px 24px),
+      repeating-linear-gradient(-60deg, transparent 0 23px, rgba(86,193,255,.26) 23px 24px),
+      linear-gradient(158deg, #1c2670 0%, #131a55 52%, #0d1444 100%);
+  }
+  .back-card::after { display: none; }
+  .back-wedge {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 62%;
+    height: 36%;
+    z-index: 3;
+    pointer-events: none;
+    background: linear-gradient(122deg, transparent 43%, #ffe14d 43%, #ffe14d 45.5%, #1ec8e6 45.5%, #12a4cd 100%);
+    clip-path: polygon(100% 6%, 100% 100%, 0 100%);
+  }
+  .back-header {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 11;
+    background: linear-gradient(100deg, #2cb6f2 0%, #0596e2 48%, #026fb6 100%);
+    border-bottom: 3px solid #fff;
+    border-radius: 0;
+    padding: 6px 8px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    box-shadow: 0 3px 9px rgba(3,16,60,.3);
+  }
+  .back-header .b-code {
+    align-self: flex-start;
+    background: rgba(3,74,140,.72);
+    border: 1px solid rgba(255,255,255,.85);
+    border-radius: 5px;
+    padding: 1px 7px;
+    color: #fff;
+    font: 900 10px/1.4 'Black Han Sans', sans-serif;
+    letter-spacing: .4px;
+  }
+  .back-header .b-coord {
+    align-self: flex-start;
+    max-width: 62%;
+    color: #fff;
+    font: 700 15px/1.15 'Jua', sans-serif;
+    text-shadow: 0 2px 3px rgba(0,58,120,.6);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .back-header .b-logo {
+    position: absolute;
+    top: 5px;
+    right: 34px;
+    width: 66px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: #fff;
+    font: 900 10px/1 'Jua', sans-serif;
+    background: radial-gradient(circle at 32% 28%, #ff7eb8, #e0197f 70%);
+    border: 2px solid #fff;
+    border-radius: 9px;
+    box-shadow: 0 2px 5px rgba(130,0,80,.45);
+  }
+  .back-header .b-song-icon {
+    position: absolute;
+    top: 5px;
+    right: 4px;
+    width: 26px;
+    height: 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    background: linear-gradient(180deg, #2aa8ee, #0a6fc0);
+    border: 2px solid #fff;
+    border-radius: 8px;
+    color: #fff;
+    box-shadow: 0 2px 5px rgba(0,40,90,.4);
+  }
+  .back-header .b-song-icon span { font-size: 11px; line-height: 1; }
+  .back-header .b-song-icon i { font: 900 6px/1 'Noto Sans KR', sans-serif; font-style: normal; letter-spacing: .3px; }
+
+  .back-char-preview {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .back-char-preview img { object-fit: contain; }
+  .back-char-preview:not(.has-image) {
+    background: rgba(255,255,255,.08);
+    border: 2px dashed rgba(150,220,255,.7);
+    border-radius: 12px;
+  }
+  .back-char-preview.has-image { background: transparent; border-color: transparent; }
+
+  .back-info-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    justify-content: flex-start;
+  }
+  .back-box {
+    position: relative;
+    margin-top: 10px;
+    background: linear-gradient(160deg, #37a8e8 0%, #1273bf 55%, #0c5ba0 100%);
+    border: 2px solid #8fdcff;
+    border-radius: 9px;
+    padding: 6px 8px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.65), 0 3px 8px rgba(0,25,70,.45);
+  }
+  .back-box-tag {
+    position: absolute;
+    top: -11px;
+    left: 2px;
+    background: rgba(4,84,158,.95);
+    border: 1px solid rgba(255,255,255,.8);
+    border-radius: 4px;
+    padding: 0 6px;
+    color: #fff;
+    font: 900 8px/1.5 'Black Han Sans', sans-serif;
+    letter-spacing: .5px;
+  }
+  .back-box-val {
+    color: #fff;
+    font: 900 17px/1.1 'Black Han Sans', sans-serif;
+    text-align: center;
+    text-shadow: 0 2px 2px rgba(0,45,110,.65);
+  }
+  .back-song-thumb {
+    position: relative;
+    margin-top: 10px;
+    min-height: 84px;
+    flex: 1;
+    background: linear-gradient(160deg, #2b9de4 0%, #0d5ba6 100%);
+    border: 2px solid #8fdcff;
+    border-radius: 9px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 4px 6px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 3px 8px rgba(0,25,70,.45);
+  }
+  .back-song-title { color: #fff; font: 700 11px/1.3 'Jua', sans-serif; text-align: center; }
+  .solo-tag {
+    position: absolute;
+    right: -2px;
+    bottom: 8px;
+    background: #fff;
+    color: #0a6fc0;
+    font: 900 11px/1.6 'Black Han Sans', sans-serif;
+    padding: 0 12px 0 14px;
+    clip-path: polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 50%);
+  }
+
+  .back-footer {
+    z-index: 12;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 6px;
+    color: #e2edff;
+    font: 700 7px/1.25 'Noto Sans KR', sans-serif;
+    text-shadow: 0 1px 2px rgba(0,20,60,.7);
+  }
+  .back-logo-pill {
+    background: radial-gradient(circle at 34% 30%, #ff8fc4, #e0197f 72%);
+    border: 2px solid #fff;
+    border-radius: 11px;
+    padding: 3px 8px;
+    color: #fff;
+    font: 900 9px/1.2 'Jua', sans-serif;
+    box-shadow: 0 2px 6px rgba(140,0,90,.5);
+    white-space: nowrap;
+  }
+  .back-credit {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    text-align: right;
+  }
+  .kc-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    background: #fff;
+    color: #10224a;
+    border-radius: 4px;
+    padding: 1px 4px;
+    font-size: 6px;
+    font-weight: 800;
+  }
+  .kc-box b {
+    color: #0b4c8c;
+    font-size: 7px;
+    border-right: 1px solid #9db8d8;
+    padding-right: 3px;
+  }
+  .credit-line { font-size: 6px; letter-spacing: .2px; }
+
+  

@@ -1,0 +1,117 @@
+/**
+ * =========================================================================
+ * [MODULE 2] StateModule: 중앙 상태 관리 (옵저버 패턴으로 UI 동기화)
+ * =========================================================================
+ */
+const StateModule = (() => {
+  const listeners = [];
+
+  const getDefaultState = () => {
+    const p = ConfigModule.RARITY_PRESETS['4'];
+    const positions = {};
+    const sizes = {};
+    const elementColors = {};
+    Object.keys(ConfigModule.ELEMENTS_META).forEach(key => {
+      positions[key] = { ...ConfigModule.ELEMENTS_META[key].defaultPos };
+      sizes[key] = { ...ConfigModule.ELEMENTS_META[key].defaultSize };
+      elementColors[key] = '';
+    });
+
+    return {
+      activeTab: 'color',
+      selectedElement: 'charImg',
+      zoom: 1.0,
+      cardScale: 1.0,
+      rarity: p.rarity,
+      frontTheme: '',
+      backTheme: '',
+      colorLink: true,
+      starsText: p.starsText,
+      code: p.code,
+      name: p.name,
+      coord: p.coord,
+      bp: p.bp,
+      brandName: p.brandName,
+      brandIcon: p.brandIcon,
+      song: p.song,
+      frontImageSrc: '',
+      backImageSrc: '',
+      elementColors,
+      positions,
+      sizes
+    };
+  };
+
+  let state = getDefaultState();
+
+  const subscribe = (fn) => listeners.push(fn);
+  const notify = () => listeners.forEach(fn => fn(state));
+
+  const getState = () => state;
+
+  const setState = (patch) => {
+    state = { ...state, ...patch };
+    notify();
+  };
+
+  // 앞면 배경의 테마 색을 지정한다.
+  const setTheme = (side, hex) => {
+    if (side !== 'front') return;
+    let value = String(hex || '').trim().replace(/^#/, '');
+    if (value.length === 3 && /^[0-9a-f]{3}$/i.test(value)) value = value.split('').map((c) => c + c).join('');
+    if (value && !/^[0-9a-f]{6}$/i.test(value)) {
+      window.alert('색상 코드는 #RGB 또는 #RRGGBB 형식으로 입력해 주세요.');
+      return;
+    }
+    setState({ frontTheme: value ? `#${value.toUpperCase()}` : '' });
+  };
+
+  const updatePosition = (elKey, x, y) => {
+    state.positions = { ...state.positions, [elKey]: { x, y } };
+    notify();
+  };
+
+  const updateElementSize = (elKey, dimension, value) => {
+    state.sizes = {
+      ...state.sizes,
+      [elKey]: { ...state.sizes[elKey], [dimension]: value }
+    };
+    notify();
+  };
+
+  const updateElementColor = (elKey, color) => {
+    state.elementColors = { ...state.elementColors, [elKey]: color };
+    notify();
+  };
+
+  const resetPositions = () => {
+    Object.keys(ConfigModule.ELEMENTS_META).forEach(key => {
+      state.positions[key] = { ...ConfigModule.ELEMENTS_META[key].defaultPos };
+    });
+    notify();
+  };
+
+  const applyRarityPreset = (rarityKey) => {
+    const p = ConfigModule.RARITY_PRESETS[rarityKey];
+    if (!p) return;
+    setState({
+      rarity: p.rarity,
+      starsText: p.starsText,
+      code: p.code,
+      name: p.name,
+      coord: p.coord,
+      bp: p.bp,
+      brandName: p.brandName,
+      brandIcon: p.brandIcon,
+      song: p.song
+    });
+  };
+
+  const resetAll = () => {
+    state = getDefaultState();
+    notify();
+  };
+
+  return { subscribe, getState, setState, setTheme, updatePosition, updateElementSize, updateElementColor, resetPositions, applyRarityPreset, resetAll };
+})();
+

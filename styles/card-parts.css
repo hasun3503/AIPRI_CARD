@@ -1,0 +1,130 @@
+/* =====================================================================
+     [CARD PARTS] card_parts 이미지 파츠 기반 카드 (최종 최우선 레이어)
+     - 등급별 앞면 프레임/파츠 이미지 + 뒷면 배경 이미지를 사용하고,
+       각 파츠를 개별 드래그 요소로 분리해 그 위에 텍스트/이미지를 얹는다.
+     ===================================================================== */
+  .aipri-card {
+    border: 0 !important;
+    background: transparent !important;
+    border-radius: 12px !important;
+  }
+  .aipri-card::before,
+  .aipri-card::after { display: none !important; }
+  #frontCard { background: #ffffff !important; }
+  .back-card { background: #14205e !important; }
+  #frontCard.sign-mode .card-part:not(#el-starsBox),
+  #frontCard.sign-mode .ribbon-text { display: none !important; }
+
+  /* 더 이상 사용하지 않는 기존 CSS-drawn 요소 숨김 */
+  .card-holo-bg, .card-holo-sparkles, .back-mesh, .back-wedge,
+  .back-header, .back-info-col, .back-footer,
+  .front-top-ribbon, .front-code-badge, .front-bp-triangle,
+  .front-brand-emblem, .front-coord-ribbon, .front-stars-box { display: none !important; }
+
+  /* 고정 이미지(앞면 프레임 / 뒷면 배경) */
+  .card-frame-img,
+  .back-bg-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    pointer-events: none;
+  }
+  .card-frame-img { z-index: 5; }
+  .back-bg-img { z-index: 1; }
+
+  /* 파츠 컨테이너 (개별 드래그 요소)
+     - 선택(selected-el: z-index 30)되어도 고정 이미지 뒤로 밀리지 않도록 !important 로 고정 */
+  .card-frame-img { z-index: 5 !important; }
+  .back-bg-img { z-index: 1 !important; }
+  .draggable-el.card-part { z-index: 8 !important; }
+  .draggable-el.back-part { z-index: 6 !important; }
+  .draggable-el.char-image-layer { z-index: 2 !important; }
+
+  .card-part .part-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    pointer-events: none;
+  }
+
+  /* 앞면 캐릭터 이미지 레이어 재정의 (항상 파츠/프레임 뒤) */
+  .char-image-layer {
+    border: 0 !important;
+    background: transparent !important;
+    border-radius: 12px !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .char-image-layer img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+  .char-image-layer:not(.has-image) { border: 2px dashed rgba(130, 130, 150, .55) !important; background: rgba(0, 0, 0, .03) !important; }
+  .char-image-layer.has-image { border: 0 !important; background: transparent !important; }
+
+  /* 업로드 안내 문구 */
+  .photo-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: #7a8aa0;
+    font-family: 'Jua', sans-serif;
+    text-align: center;
+    font-size: 13px;
+  }
+  .photo-empty b { font-size: 40px; line-height: 1; color: #9aa9bd; }
+  .char-image-layer.has-image .photo-empty { display: none; }
+  .back-part .photo-empty { color: #dbeaff; }
+  .back-part .photo-empty b { color: #eaf4ff; }
+
+  /* 뒷면 캐릭터 이미지 */
+  #el-backChar { display: flex; align-items: center; justify-content: center; border-radius: 12px; }
+  #el-backChar img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+  #el-backChar:not(.has-image) { border: 2px dashed rgba(150, 220, 255, .65); background: rgba(255, 255, 255, .06); }
+  #el-backChar.has-image { border: 0; background: transparent; }
+  #el-backChar.has-image .photo-empty { display: none; }
+
+  /* 완성 앞면 이미지 사용 등급 (★2/★3/SPECIAL)
+     - 카드 앞면 이미지 한 장을 얹고, 투명한 사진창으로 아래 캐릭터 사진이 비쳐 보인다.
+     - 이때 개별 파츠 레이어는 숨긴다. */
+  #frontCard.show-frontbase .card-part { display: none !important; }
+
+  .ribbon-text {
+    position: absolute;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 0 2px;
+    color: #fff;
+    font-family: 'Jua', 'Gulim', '굴림', sans-serif;
+    font-weight: 900;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .75), 0 0 2px rgba(0, 0, 0, .45);
+    transform-origin: center center;
+    pointer-events: none;
+  }
+
+  /* 색상(리컬러) 미리보기용 스와치 */
+  .theme-row {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    padding: 8px 10px; background: #f8fafc; border: 1px solid var(--ui-border);
+    border-radius: 10px; margin-top: 8px;
+  }
+  .theme-row .theme-label { font-size: 12px; font-weight: 800; min-width: 52px; }
+  .theme-row .hex-input {
+    width: 96px; font-family: monospace; text-transform: uppercase;
+  }
+  .mode-toggle { display: inline-flex; background: #eef2f8; border-radius: 9px; padding: 3px; gap: 2px; }
+  .mode-toggle button {
+    border: none; background: transparent; padding: 6px 12px; border-radius: 7px;
+    font-size: 12px; font-weight: 800; color: var(--ui-subtext); cursor: pointer;
+  }
+  .mode-toggle button.active { background: #fff; color: var(--ui-accent); box-shadow: 0 1px 3px rgba(0,0,0,.1); }

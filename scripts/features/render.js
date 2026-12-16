@@ -1,0 +1,382 @@
+/**
+ * =========================================================================
+ * [MODULE 4] CanvasRenderModule: 상태(State) 기반 카드 앞면/뒷면/하단 패널 렌더링
+ * =========================================================================
+ */
+const CanvasRenderModule = (() => {
+  let renderToken = 0;   // 비동기 리컬러 결과가 뒤늦게 덮어쓰지 않도록 하는 토큰
+  const ribbonMeasureContext = document.createElement('canvas').getContext('2d');
+  const ribbonFont = (fontSize) => `900 ${fontSize}px 'Jua', 'Gulim', '굴림', sans-serif`;
+
+  const getRibbonMetrics = (text, layout) => {
+    const characters = Array.from(text);
+    let fontSize = layout.fontSize;
+    let widths = [];
+    let totalWidth = 0;
+    const measure = () => {
+      ribbonMeasureContext.font = ribbonFont(fontSize);
+      widths = characters.map((character) => ribbonMeasureContext.measureText(character).width);
+      totalWidth = widths.reduce((sum, width) => sum + width, 0);
+    };
+    measure();
+    while (totalWidth > layout.width && fontSize > layout.minFontSize) {
+      fontSize = Math.max(layout.minFontSize, fontSize - 0.5);
+      measure();
+    }
+    return { characters, fontSize, widths, totalWidth };
+  };
+
+  const applyElementColors = (state) => {
+    document.documentElement.style.setProperty('--card-theme', state.frontTheme || '#F04E8A');
+  };
+
+  const setRibbonText = (element, text, layout) => {
+    const value = String(text || '');
+    element.dataset.text = value;
+    element.style.left = `${layout.x}px`;
+    element.style.top = `${layout.y}px`;
+    element.style.width = `${layout.width}px`;
+    element.style.height = `${layout.height}px`;
+    element.style.transform = `rotate(${layout.angle}deg)`;
+
+    const renderText = () => {
+      const currentText = element.dataset.text || '';
+      if (layout.curve) {
+        element.replaceChildren();
+        const { characters, fontSize, widths, totalWidth } = getRibbonMetrics(currentText, layout);
+        element.style.fontSize = `${fontSize}px`;
+        let cursor = 0;
+        const startX = (layout.width - totalWidth) / 2;
+        characters.forEach((character, index) => {
+          const width = widths[index];
+          const t = totalWidth ? (cursor + width / 2) / totalWidth : 0.5;
+          const curveHeight = layout.curve * totalWidth;
+          const yOffset = -4 * curveHeight * t * (1 - t);
+          const tangent = Math.atan(4 * layout.curve * (2 * t - 1)) * 180 / Math.PI;
+          const span = document.createElement('span');
+          span.className = 'ribbon-text-char';
+          span.textContent = character;
+          span.style.left = `${startX + cursor}px`;
+          span.style.width = `${width}px`;
+          span.style.transform = `translateY(${yOffset}px) rotate(${tangent}deg)`;
+          element.appendChild(span);
+          cursor += width;
+        });
+        return;
+      }
+      element.textContent = currentText;
+      let fontSize = layout.fontSize;
+      element.style.fontSize = `${fontSize}px`;
+      while (element.scrollWidth > element.clientWidth && fontSize > layout.minFontSize) {
+        fontSize = Math.max(layout.minFontSize, fontSize - 0.5);
+        element.style.fontSize = `${fontSize}px`;
+      }
+    };
+    renderText();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderText);
+  };
+
+  const renderCard = (state) => {
+    applyElementColors(state);
+    renderToken += 1;
+    const myToken = renderToken;
+    const setImg = (id, url) => {
+      const im = document.getElementById(id);
+      if (im && myToken === renderToken) im.src = url;
+    };
+
+    // 줌 및 카드 크기 적용
+    const stage = document.getElementById('cardsStage');
+    stage.style.transform = `scale(${state.zoom * state.cardScale})`;
+    document.getElementById('zoomLabel').textContent = `${Math.round(state.zoom * 100)}%`;
+
+    // 선택된 요소 배지 표시
+    const meta = ConfigModule.ELEMENTS_META[state.selectedElement];
+    document.getElementById('selectedBadge').textContent = `선택 요소: ${meta ? meta.label : '없음'}`;
+
+    // 드래그 요소 선택 하이라이트 및 좌표 동기화
+    const signMode = state.rarity === 'SIGN';
+    Object.keys(ConfigModule.ELEMENTS_META).forEach(key => {
+      const el = document.getElementById(`el-${key}`);
+      if (!el) return;
+      el.classList.toggle('selected-el', state.selectedElement === key);
+      const basePos = state.positions[key];
+      const pos = signMode && key === 'starsBox'
+        ? { ...basePos, x: basePos.x - 30, y: basePos.y - 50 }
+        : basePos;
+      if (pos) {
+        el.style.left = `${pos.x}px`;
+        el.style.top = `${pos.y}px`;
+        el.style.right = 'auto';
+        el.style.bottom = 'auto';
+      }
+      const baseSize = state.sizes[key];
+      const size = signMode && key === 'starsBox'
+        ? { ...baseSize, width: baseSize.width + 30, height: baseSize.height + 30 }
+        : baseSize;
+      if (size) {
+        el.style.width = `${size.width}px`;
+        el.style.height = `${size.height}px`;
+      }
+      el.style.setProperty('--element-color', state.elementColors[key] || 'var(--card-theme)');
+    });
+
+    const frontImage = document.getElementById('previewCharImg');
+    const backImage = document.getElementById('backCharImg');
+    frontImage.src = state.frontImageSrc || '';
+    backImage.src = state.backImageSrc || '';
+    document.getElementById('el-charImg').classList.toggle('has-image', Boolean(state.frontImageSrc));
+    document.getElementById('el-backChar').classList.toggle('has-image', Boolean(state.backImageSrc));
+    setRibbonText(document.getElementById('frontNameRibbonText'), state.name, ConfigModule.RIBBON_TEXT_LAYOUT.name);
+    setRibbonText(document.getElementById('frontCoordRibbonText'), state.coord, ConfigModule.RIBBON_TEXT_LAYOUT.coord);
+
+    // ---------------- 앞면 ----------------
+    // 이미지를 "틀(template)"로 두고, 선택한 테마 색(RGB)으로 색만 실시간 치환한다.
+    const frontTheme = state.frontTheme;
+    document.getElementById('frontCard').classList.toggle('sign-mode', signMode);
+
+    // 일부 등급(★2/★3/SP)은 파츠 조합 대신 "완성된 앞면 이미지" 한 장을 앞면 전체로 사용한다.
+    const frontBase = ConfigModule.getFrontBase(state.rarity);
+    document.getElementById('frontCard').classList.toggle('show-frontbase', Boolean(frontBase));
+
+    if (frontBase) {
+      // 합쳐진 앞면은 보호 마스크로 POWER·별·로고 색을 보존한다.
+      const src = `card_parts/${frontBase}.png`;
+      RecolorModule.get(src, frontTheme, ConfigModule.getFrontBaseRecolorOptions(frontBase))
+        .then((url) => setImg('frontFrameImg', url));
+    } else {
+      // 등급별 앞면 파츠 세트 (front_pink / front_yellow / front_black) — 테마 색 실시간 치환
+      const frontSet = ConfigModule.getFrontSet(state.rarity);
+      const partFileMap = {
+        frontFrameImg: 'frame',
+        'partImg-nameRibbon': 'nameRibbon',
+        'partImg-codeBadge': 'codeBadge',
+        'partImg-bpBox': 'bpTriangle',
+        'partImg-brandBox': 'emblem',
+        'partImg-coordRibbon': 'coordRibbon',
+        'partImg-starsBox': 'stars'
+      };
+      Object.entries(partFileMap).forEach(([id, suffix]) => {
+        const src = signMode && id === 'frontFrameImg'
+          ? 'card_parts/front_yellow_sign_frame.png'
+          : `card_parts/${frontSet}_${suffix}.png`;
+        const exclude = ConfigModule.RECOLOR_EXCLUDE_PARTS.has(suffix);
+        RecolorModule.get(src, frontTheme, { exclude }).then((url) => setImg(id, url));
+      });
+    }
+
+    // ---------------- 뒷면 ----------------
+    const backSrc = `card_parts/back_${ConfigModule.getBackVariant(state.rarity)}.png`;
+    setImg('backBgImg', backSrc);
+
+    // 등급 버튼 활성화 표시
+    document.querySelectorAll('.rarity-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.rarity === state.rarity);
+    });
+  };
+
+  // 하단 컨트롤 서브 드로어 UI 렌더링
+  const renderSubDrawer = (state) => {
+    const drawer = document.getElementById('subDrawer');
+    const tab = state.activeTab;
+    if (tab === 'ribbonText' && drawer.contains(document.activeElement) &&
+        document.activeElement.hasAttribute('data-live-input')) return;
+
+    if (tab === 'upload') {
+      drawer.innerHTML = `
+        <div class="drawer-info">
+          <h4>캐릭터 사진 넣기</h4>
+          <p>앞면과 뒷면 사진을 따로 넣을 수 있어요. 투명 배경 PNG가 가장 잘 어울려요.</p>
+        </div>
+        <div class="drawer-controls">
+          <button class="btn btn-primary" onclick="document.getElementById('fileInputFront').click()">📁 앞면 사진 선택</button>
+          <button class="btn" onclick="document.getElementById('fileInputBack').click()">📁 뒷면 사진 선택</button>
+        </div>
+      `;
+    } else if (tab === 'select') {
+      const options = Object.entries(ConfigModule.ELEMENTS_META)
+        .filter(([k]) => ConfigModule.MOVABLE_ELEMENTS.has(k))
+        .map(([k, v]) => `<option value="${k}" ${state.selectedElement === k ? 'selected' : ''}>${v.label}</option>`)
+        .join('');
+      drawer.innerHTML = `
+        <div class="drawer-info">
+          <h4>요소 선택</h4>
+          <p>카드 위 사진 요소를 클릭하거나 목록에서 선택한 뒤 위치를 조정하세요.</p>
+        </div>
+        <div class="drawer-controls">
+          <select class="input-sm" onchange="StateModule.setState({ selectedElement: this.value })">${options}</select>
+          <input class="input-sm" style="width:65px;" placeholder="BP" value="${state.bp}" onchange="StateModule.setState({ bp: this.value })">
+          <button class="btn" onclick="StateModule.resetPositions()">↺ 위치 리셋</button>
+        </div>
+      `;
+    } else if (tab === 'ribbonText') {
+      drawer.innerHTML = `
+        <div class="drawer-info">
+          <h4>앞면 리본 문구</h4>
+          <p>왼쪽 위 이름과 아래 코디 문구를 입력하면 리본 방향에 맞춰 흰색 굵은 글씨로 표시됩니다.</p>
+        </div>
+        <div class="drawer-controls">
+          <label class="control-label">왼쪽 위 리본
+            <input id="ribbonNameInput" class="input-sm" data-live-input maxlength="18" placeholder="캐릭터 이름" aria-label="왼쪽 위 리본 문구">
+          </label>
+          <label class="control-label">아래 리본
+            <input id="ribbonCoordInput" class="input-sm" data-live-input maxlength="32" placeholder="코디 이름" aria-label="아래 리본 문구">
+          </label>
+        </div>
+      `;
+      const nameInput = drawer.querySelector('#ribbonNameInput');
+      const coordInput = drawer.querySelector('#ribbonCoordInput');
+      nameInput.value = state.name || '';
+      coordInput.value = state.coord || '';
+      nameInput.addEventListener('input', () => StateModule.setState({ name: nameInput.value }));
+      coordInput.addEventListener('input', () => StateModule.setState({ coord: coordInput.value }));
+    } else if (tab === 'color') {
+      const frontVal = state.frontTheme || '';
+      const effFront = frontVal || '#F04E8A';
+      const frontRow = `
+        <div class="theme-row">
+          <span class="theme-label">앞면 배경</span>
+          <input type="color" value="${effFront}" style="width:40px; height:30px; border:none; cursor:pointer;"
+            onchange="StateModule.setTheme('front', this.value)">
+          <input class="input-sm hex-input" value="${frontVal.toUpperCase()}" placeholder="AUTO"
+            onchange="StateModule.setTheme('front', this.value.trim())">
+          <button class="btn" onclick="StateModule.setTheme('front', '')">자동(원본)</button>
+        </div>`;
+      drawer.innerHTML = `
+        <div class="drawer-info">
+          <h4>앞면 배경 컬러 (RGB 값으로 변경)</h4>
+          <p>앞면 배경만 바뀝니다. POWER, 뒷면 배경, 별, SPECIAL 글자는 원본 색을 유지해요.</p>
+        </div>
+        <div class="drawer-controls">
+          ${frontRow}
+        </div>
+      `;
+    } else if (tab === 'baseColor') {
+      const swatches = ConfigModule.BASE_COLORS.map(c => {
+        const active = (state.frontTheme || '').toUpperCase() === c.hex;
+        return `
+        <button class="btn ${active ? 'btn-primary' : ''}"
+          onclick="StateModule.setTheme('front', '${c.hex}')">
+          <span style="display:inline-block; width:14px; height:14px; border-radius:4px; background:${c.hex}; border:1px solid #fff;"></span>
+          ${c.name}
+        </button>`;
+      }).join('');
+      drawer.innerHTML = `
+        <div class="drawer-info">
+          <h4>기본 컬러표 (아이프리 공식 3색 프리셋)</h4>
+          <p>파랑·노랑·핑크를 누르면 앞면 배경만 바뀝니다. POWER, 뒷면 배경, 별, SPECIAL 글자는 원본 색을 유지해요.</p>
+        </div>
+        <div class="drawer-controls">
+          ${swatches}
+          <button class="btn" onclick="StateModule.setTheme('front', '')">↺ 자동(등급 원본)</button>
+        </div>
+      `;
+    } else if (tab === 'size') {
+      const fs = state.sizes.charImg || { width: 272, height: 400 };
+      const bs = state.sizes.backChar || { width: 172, height: 364 };
+      const sizeRow = (label, key, sz) => `
+        <div class="theme-row">
+          <span class="theme-label">${label}</span>
+          <label class="control-label">가로
+            <input class="input-sm" type="number" min="16" max="900" value="${Math.round(sz.width)}"
+              onchange="StateModule.updateElementSize('${key}', 'width', Math.max(16, Number(this.value)))">
+          </label>
+          <label class="control-label">세로
+            <input class="input-sm" type="number" min="16" max="900" value="${Math.round(sz.height)}"
+              onchange="StateModule.updateElementSize('${key}', 'height', Math.max(16, Number(this.value)))">
+          </label>
+        </div>`;
+      drawer.innerHTML = `
+        <div class="drawer-info">
+          <h4>사이즈 조절 (카드 / 업로드 사진)</h4>
+          <p>카드 전체 표시 배율과 업로드한 캐릭터 사진의 가로·세로 크기를 조절합니다.</p>
+        </div>
+        <div class="drawer-controls">
+          <label style="font-size:12px; font-weight:700;">카드 크기:
+            <input type="range" min="0.7" max="1.4" step="0.05" value="${state.cardScale}"
+              onchange="StateModule.setState({ cardScale: parseFloat(this.value) })">
+          </label>
+          ${sizeRow('앞면 사진', 'charImg', fs)}
+          ${sizeRow('뒷면 사진', 'backChar', bs)}
+        </div>
+      `;
+    } else if (tab === 'position') {
+      const pos = state.positions[state.selectedElement] || { x: 0, y: 0 };
+      drawer.innerHTML = `
+        <div class="drawer-info">
+          <h4>위치 이동 모드</h4>
+          <p>카드 위 요소를 손가락이나 마우스로 드래그하거나 미세 좌표를 조정하세요.</p>
+        </div>
+        <div class="drawer-controls">
+          <label class="control-label">X <input class="input-sm" type="number" value="${Math.round(pos.x)}"
+            onchange="StateModule.updatePosition('${state.selectedElement}', Number(this.value), ${pos.y})"></label>
+          <label class="control-label">Y <input class="input-sm" type="number" value="${Math.round(pos.y)}"
+            onchange="StateModule.updatePosition('${state.selectedElement}', ${pos.x}, Number(this.value))"></label>
+          <button class="btn" onclick="StateModule.resetPositions()">↺ 기본 프리셋 위치로 리셋</button>
+        </div>
+      `;
+    } else if (tab === 'element') {
+      const options = Object.entries(ConfigModule.ELEMENTS_META)
+        .filter(([key]) => ConfigModule.MOVABLE_ELEMENTS.has(key))
+        .map(([key, meta]) => `<option value="${key}" ${state.selectedElement === key ? 'selected' : ''}>${meta.label}</option>`)
+        .join('');
+      const size = state.sizes[state.selectedElement];
+      const color = state.elementColors[state.selectedElement] || (state.frontTheme || '#F04E8A');
+      drawer.innerHTML = `
+        <div class="drawer-info">
+          <h4>요소별 위치 · 크기 · 색</h4>
+          <p>카드 위에서 요소를 선택해 드래그하거나 아래 값으로 정밀하게 조절하세요.</p>
+        </div>
+        <div class="drawer-controls">
+          <select class="input-sm" aria-label="편집할 요소 선택"
+            onchange="StateModule.setState({ selectedElement: this.value })">${options}</select>
+          <label class="control-label">가로 <input class="input-sm" type="number" min="10" max="600" value="${size.width}"
+            onchange="StateModule.updateElementSize('${state.selectedElement}', 'width', Math.max(10, Number(this.value)))"></label>
+          <label class="control-label">세로 <input class="input-sm" type="number" min="10" max="800" value="${size.height}"
+            onchange="StateModule.updateElementSize('${state.selectedElement}', 'height', Math.max(10, Number(this.value)))"></label>
+          <label class="control-label">색상 <input type="color" value="${color}"
+            onchange="StateModule.updateElementColor('${state.selectedElement}', this.value)"></label>
+          <button class="btn" onclick="StateModule.updateElementColor('${state.selectedElement}', '')">기본색</button>
+        </div>
+      `;
+    } else if (tab === 'preset') {
+      drawer.innerHTML = `
+        <div class="drawer-info">
+          <h4>기본 프리셋 불러오기 (★2 / ★3 / ★4 / SPECIAL)</h4>
+          <p>등급별 기본 카드 구성과 컬러, 배치로 초기화합니다.</p>
+        </div>
+        <div class="drawer-controls">
+          <button class="btn" onclick="StateModule.applyRarityPreset('2'); StateModule.resetPositions();">★★ 2성 프리셋</button>
+          <button class="btn" onclick="StateModule.applyRarityPreset('3'); StateModule.resetPositions();">★★★ 3성 프리셋</button>
+          <button class="btn" onclick="StateModule.applyRarityPreset('4'); StateModule.resetPositions();">★★★★ 4성 프리셋</button>
+          <button class="btn" onclick="StateModule.applyRarityPreset('SP'); StateModule.resetPositions();">✨ SPECIAL 프리셋</button>
+        </div>
+      `;
+    } else if (tab === 'random') {
+      drawer.innerHTML = `
+        <div class="drawer-info">
+          <h4>랜덤 카드 만들기</h4>
+          <p>기본 위치 기반으로 랜덤 배경 컬러와 등급 조합을 생성합니다.</p>
+        </div>
+        <div class="drawer-controls">
+          <button class="btn btn-pink" id="btnTriggerRandom">🎲 랜덤 컬러 & 스타일 생성</button>
+        </div>
+      `;
+      document.getElementById('btnTriggerRandom').onclick = () => {
+        const randHex = '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0');
+        const rarities = ['2', '3', '4', 'SP'];
+        const randRarity = rarities[Math.floor(Math.random() * rarities.length)];
+        StateModule.applyRarityPreset(randRarity);
+        StateModule.resetPositions();
+        StateModule.setTheme('front', randHex);
+      };
+    }
+
+    document.querySelectorAll('.tool-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === tab);
+    });
+  };
+
+  return { renderCard, renderSubDrawer };
+})();
+
