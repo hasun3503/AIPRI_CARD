@@ -27,10 +27,6 @@ const ConfigModule = (() => {
   // → 나머지 기본 틀 파츠(리본·배지·엠블럼·별·프레임)는 전부 고정
   const MOVABLE_ELEMENTS = new Set(['charImg', 'backChar']);
 
-  // 등급별 앞면 파츠 세트 (card_parts/<set>_<part>.png)
-  const RARITY_FRONT_SET = { '2': 'front_black', '3': 'front_pink', '4': 'front_yellow', 'SP': 'front_black', 'SIGN': 'front_yellow' };
-  // 등급별 뒷면 배경 (card_parts/back_<variant>.png)
-  const RARITY_BACK_VARIANT = { '2': 'blue', '3': 'blue', '4': 'purple', 'SP': 'purple', 'SIGN': 'purple' };
   const RIBBON_TEXT_LAYOUT = {
     name: { x: -12, y: 8, width: 104, height: 22, angle: -30, fontSize: 14, minFontSize: 7 },
     coord: { x: 88, y: 355, width: 142, height: 24, angle: -13, curve: -0.03, fontSize: 15, minFontSize: 7 }
@@ -45,117 +41,28 @@ const ConfigModule = (() => {
     coordRibbon: 'coordRibbon',
     stars: 'stars'
   };
-  // 등급별 "완성된 앞면 이미지" (card_parts/<base>.png).
-  // 지정된 등급은 파츠 조합 대신 이 한 장을 앞면 전체로 사용한다.
-  // SP 전용 이미지는 SPECIAL 글씨까지 포함하므로 별도 글씨 레이어를 덧씌우지 않는다.
-  const RARITY_FRONT_BASE = { '2': 'front_2star', '3': 'front_3star', 'SP': 'front_special' };
-  const getFrontSet = (rarity) => RARITY_FRONT_SET[rarity] || 'front_pink';
-  const getBackVariant = (rarity) => RARITY_BACK_VARIANT[rarity] || 'blue';
-  const getFrontBase = (rarity) => RARITY_FRONT_BASE[rarity] || null;
-
-  const powerProtection = {
-    protectedRects: [[580, 790, 730, 832], [660, 922, 720, 962]],
-    protectedLines: [
-      [510, 795, 798, 824, 8],
-      [798, 824, 710, 1000, 8],
-      [710, 1000, 510, 795, 8]
-    ]
-  };
-  const frontBaseRecolorOptions = {
-    front_2star: {
-      tol: 180,
-      ...powerProtection,
-      protectedPolygons: [
-        [[635, 1062], [629, 1077], [600, 1067], [692, 1091], [663, 1122], [632, 1117], [619, 1153], [605, 1124], [570, 1130], [589, 1104]],
-        [[656, 1039], [687, 1064], [729, 1052], [718, 1084], [758, 1118], [717, 1111], [701, 1156], [684, 1119], [646, 1104], [672, 1082]]
-      ]
-    },
-    front_3star: {
-      tol: 180,
-      ...powerProtection,
-      protectedPolygons: [
-        [[583, 1070], [601, 1091], [627, 1081], [619, 1104], [633, 1128], [605, 1123], [590, 1155], [578, 1127], [542, 1134], [563, 1106]],
-        [[632, 1054], [655, 1075], [684, 1064], [674, 1087], [697, 1118], [667, 1113], [651, 1151], [639, 1118], [609, 1110], [628, 1084]],
-        [[676, 1029], [706, 1052], [746, 1043], [734, 1076], [769, 1112], [731, 1103], [713, 1155], [697, 1116], [663, 1103], [683, 1074]]
-      ]
-    },
-    front_special: {
-      tol: 180,
-      ...powerProtection,
-      preserveColorRegions: [
-        { bounds: [510, 1005, 814, 1166], background: [240, 160, 0], distance: 45 },
-        //{ bounds: [0, 1000, 185, 1186], background: [240, 160, 0], distance: 45 }
-      ]
-    }
-  };
-  const getFrontBaseRecolorOptions = (base) => frontBaseRecolorOptions[base] || {};
-
   // POWER 삼각형과 등급 별은 원래 색을 유지한다.
   const RECOLOR_EXCLUDE_PARTS = new Set(['bpTriangle', 'stars']);
 
-  // 2성, 3성, 4성, SPECIAL 기본 프리셋 데이터
-  const RARITY_PRESETS = {
-    '2': {
-      rarity: '2',
-      starsText: '★★',
-      code: 'APR3-051',
-      name: '태리',
-      coord: '러블리 아이돌 오렌지 레드',
-      bp: '810',
-      brandName: 'NEON',
-      brandIcon: '🎀',
-      song: '두근두근 스테이지',
-      themeColor: '#0095E8'
-    },
-    '3': {
-      rarity: '3',
-      starsText: '★★★',
-      code: 'APR3-033',
-      name: '세빈',
-      coord: '고저스 비즈 레드',
-      bp: '980',
-      brandName: 'JEWEL',
-      brandIcon: '💎',
-      song: '샤이닝 루비',
-      themeColor: '#F04E8A'
-    },
-    '4': {
-      rarity: '4',
-      starsText: '★★★★',
-      code: 'APR3-001',
-      name: '소라',
-      coord: '애니멀 스타리 네온 푸들 핑크',
-      bp: '1150',
-      brandName: 'ANIMAL',
-      brandIcon: '🐾',
-      song: '스타 비트',
-      themeColor: '#FFB800'
-    },
-    'SP': {
-      rarity: 'SP',
-      starsText: 'SPECIAL',
-      code: 'SP-001',
-      name: '치이',
-      coord: '메리 벨 리본',
-      bp: '1004',
-      brandName: 'NEON',
-      brandIcon: '🔔',
-      song: '홀리 나이트',
-      themeColor: '#FFB800'
-    },
-    'SIGN': {
-      rarity: 'SIGN',
-      starsText: '★★★★',
-      code: 'APR3-001',
-      name: '소라',
-      coord: '애니멀 스타리 네온 푸들 핑크',
-      bp: '1150',
-      brandName: 'ANIMAL',
-      brandIcon: '🐾',
-      song: '스타 비트',
-      themeColor: '#FFB800'
-    }
+  const RARITY_PRESETS = {};
+  Object.keys(CardTypeModule.definitions).forEach((rarity) => {
+    RARITY_PRESETS[rarity] = CardTypeModule.definitions[rarity].preset;
+  });
+
+  const getRarity = (rarity) => CardTypeModule.definitions[rarity] || null;
+  const getFrontSet = (rarity) => {
+    const card = getRarity(rarity);
+    return card ? card.frontSet : 'front_pink';
   };
+  const getBackVariant = (rarity) => {
+    const card = getRarity(rarity);
+    return card ? card.backVariant : 'blue';
+  };
+  const getFrontBase = (rarity) => {
+    const card = getRarity(rarity);
+    return card ? card.frontBase : null;
+  };
+  const getFrontBaseRecolorOptions = (base) => CardTypeModule.getFrontBaseRecolorOptions(base);
 
   return { BASE_COLORS, ELEMENTS_META, MOVABLE_ELEMENTS, RARITY_PRESETS, FRONT_PART_FILES, RIBBON_TEXT_LAYOUT, getFrontSet, getBackVariant, getFrontBase, getFrontBaseRecolorOptions, RECOLOR_EXCLUDE_PARTS };
 })();
