@@ -1851,6 +1851,25 @@
      - 이때 개별 파츠 레이어는 숨긴다. */
   #frontCard.show-frontbase .card-part { display: none !important; }
 
+  .ribbon-text {
+    position: absolute;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 0 2px;
+    color: #fff;
+    font-family: 'Jua', 'Gulim', '굴림', sans-serif;
+    font-weight: 900;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .75), 0 0 2px rgba(0, 0, 0, .45);
+    transform-origin: center center;
+    pointer-events: none;
+  }
+
   /* 색상(리컬러) 미리보기용 스와치 */
   .theme-row {
     display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
@@ -1954,6 +1973,9 @@
             <img class="part-img" id="partImg-starsBox" src="card_parts/front_pink_stars.png" alt="">
           </div>
 
+          <div class="ribbon-text" id="frontNameRibbonText" aria-hidden="true"></div>
+          <div class="ribbon-text" id="frontCoordRibbonText" aria-hidden="true"></div>
+
         </div>
       </div>
 
@@ -1983,6 +2005,7 @@
     <nav class="tool-tabs" id="toolTabs">
       <button class="tool-tab" data-tab="upload"><span class="icon">🖼️</span>사진 올리기</button>
       <button class="tool-tab" data-tab="select"><span class="icon">👆</span>요소 선택</button>
+      <button class="tool-tab" data-tab="ribbonText"><span class="icon">✍️</span>리본 문구</button>
       <button class="tool-tab active" data-tab="color"><span class="icon">🎨</span>컬러표</button>
       <button class="tool-tab" data-tab="baseColor"><span class="icon">💧</span>기본 컬러표</button>
       <button class="tool-tab" data-tab="size"><span class="icon">📐</span>사이즈</button>
@@ -2042,6 +2065,10 @@ const ConfigModule = (() => {
   const RARITY_FRONT_SET = { '2': 'front_black', '3': 'front_pink', '4': 'front_yellow', 'SP': 'front_black' };
   // 등급별 뒷면 배경 (card_parts/back_<variant>.png)
   const RARITY_BACK_VARIANT = { '2': 'blue', '3': 'blue', '4': 'purple', 'SP': 'purple' };
+  const RIBBON_TEXT_LAYOUT = {
+    name: { x: -11, y: 8, width: 104, height: 22, angle: -30, fontSize: 14, minFontSize: 7 },
+    coord: { x: 88, y: 360, width: 142, height: 24, angle: -15, fontSize: 15, minFontSize: 7 }
+  };
   // 앞면 파츠 접미사 → 프레임 파일 매핑
   const FRONT_PART_FILES = {
     frame: 'frame',
@@ -2115,7 +2142,7 @@ const ConfigModule = (() => {
     }
   };
 
-  return { BASE_COLORS, ELEMENTS_META, MOVABLE_ELEMENTS, RARITY_PRESETS, FRONT_PART_FILES, getFrontSet, getBackVariant, getFrontBase, RECOLOR_EXCLUDE_PARTS };
+  return { BASE_COLORS, ELEMENTS_META, MOVABLE_ELEMENTS, RARITY_PRESETS, FRONT_PART_FILES, RIBBON_TEXT_LAYOUT, getFrontSet, getBackVariant, getFrontBase, RECOLOR_EXCLUDE_PARTS };
 })();
 
 /**
@@ -2489,6 +2516,26 @@ const CanvasRenderModule = (() => {
     document.documentElement.style.setProperty('--card-theme', state.frontTheme || '#F04E8A');
   };
 
+  const setRibbonText = (element, text, layout) => {
+    element.textContent = String(text || '');
+    element.style.left = `${layout.x}px`;
+    element.style.top = `${layout.y}px`;
+    element.style.width = `${layout.width}px`;
+    element.style.height = `${layout.height}px`;
+    element.style.transform = `rotate(${layout.angle}deg)`;
+
+    const fitText = () => {
+      let fontSize = layout.fontSize;
+      element.style.fontSize = `${fontSize}px`;
+      while (element.scrollWidth > element.clientWidth && fontSize > layout.minFontSize) {
+        fontSize = Math.max(layout.minFontSize, fontSize - 0.5);
+        element.style.fontSize = `${fontSize}px`;
+      }
+    };
+    fitText();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitText);
+  };
+
   const renderCard = (state) => {
     applyElementColors(state);
     renderToken += 1;
@@ -2533,6 +2580,8 @@ const CanvasRenderModule = (() => {
     backImage.src = state.backImageSrc || '';
     document.getElementById('el-charImg').classList.toggle('has-image', Boolean(state.frontImageSrc));
     document.getElementById('el-backChar').classList.toggle('has-image', Boolean(state.backImageSrc));
+    setRibbonText(document.getElementById('frontNameRibbonText'), state.name, ConfigModule.RIBBON_TEXT_LAYOUT.name);
+    setRibbonText(document.getElementById('frontCoordRibbonText'), state.coord, ConfigModule.RIBBON_TEXT_LAYOUT.coord);
 
     // ---------------- 앞면 ----------------
     // 이미지를 "틀(template)"로 두고, 선택한 테마 색(RGB)으로 색만 실시간 치환한다.
@@ -2579,6 +2628,8 @@ const CanvasRenderModule = (() => {
   const renderSubDrawer = (state) => {
     const drawer = document.getElementById('subDrawer');
     const tab = state.activeTab;
+    if (tab === 'ribbonText' && drawer.contains(document.activeElement) &&
+        document.activeElement.hasAttribute('data-live-input')) return;
 
     if (tab === 'upload') {
       drawer.innerHTML = `
@@ -2598,17 +2649,36 @@ const CanvasRenderModule = (() => {
         .join('');
       drawer.innerHTML = `
         <div class="drawer-info">
-          <h4>요소 선택 및 텍스트 편집</h4>
-          <p>카드 위 요소를 클릭하거나 목록에서 선택한 뒤 위치 이동 및 텍스트를 수정하세요.</p>
+          <h4>요소 선택</h4>
+          <p>카드 위 사진 요소를 클릭하거나 목록에서 선택한 뒤 위치를 조정하세요.</p>
         </div>
         <div class="drawer-controls">
           <select class="input-sm" onchange="StateModule.setState({ selectedElement: this.value })">${options}</select>
-          <input class="input-sm" style="width:82px;" placeholder="이름" value="${state.name}" onchange="StateModule.setState({ name: this.value })">
-          <input class="input-sm" style="width:140px;" placeholder="코디명" value="${state.coord}" onchange="StateModule.setState({ coord: this.value })">
           <input class="input-sm" style="width:65px;" placeholder="BP" value="${state.bp}" onchange="StateModule.setState({ bp: this.value })">
           <button class="btn" onclick="StateModule.resetPositions()">↺ 위치 리셋</button>
         </div>
       `;
+    } else if (tab === 'ribbonText') {
+      drawer.innerHTML = `
+        <div class="drawer-info">
+          <h4>앞면 리본 문구</h4>
+          <p>왼쪽 위 이름과 아래 코디 문구를 입력하면 리본 방향에 맞춰 흰색 굵은 글씨로 표시됩니다.</p>
+        </div>
+        <div class="drawer-controls">
+          <label class="control-label">왼쪽 위 리본
+            <input id="ribbonNameInput" class="input-sm" data-live-input maxlength="18" placeholder="캐릭터 이름" aria-label="왼쪽 위 리본 문구">
+          </label>
+          <label class="control-label">아래 리본
+            <input id="ribbonCoordInput" class="input-sm" data-live-input maxlength="32" placeholder="코디 이름" aria-label="아래 리본 문구">
+          </label>
+        </div>
+      `;
+      const nameInput = drawer.querySelector('#ribbonNameInput');
+      const coordInput = drawer.querySelector('#ribbonCoordInput');
+      nameInput.value = state.name || '';
+      coordInput.value = state.coord || '';
+      nameInput.addEventListener('input', () => StateModule.setState({ name: nameInput.value }));
+      coordInput.addEventListener('input', () => StateModule.setState({ coord: coordInput.value }));
     } else if (tab === 'color') {
       const link = state.colorLink;
       const frontVal = state.frontTheme || '';
@@ -3083,6 +3153,38 @@ const ExportModule = (() => {
     ctx.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
   };
 
+  const drawRibbonText = (ctx, text, layout) => {
+    const value = String(text || '').trim();
+    if (!value) return;
+
+    ctx.save();
+    ctx.translate(layout.x + layout.width / 2, layout.y + layout.height / 2);
+    ctx.rotate(layout.angle * Math.PI / 180);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 0.5;
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = 'rgba(0, 0, 0, .7)';
+    ctx.shadowBlur = 2;
+    ctx.shadowOffsetY = 1;
+
+    let fontSize = layout.fontSize;
+    const setFont = () => {
+      ctx.font = `900 ${fontSize}px 'Jua', 'Gulim', '굴림', sans-serif`;
+    };
+    setFont();
+    while (ctx.measureText(value).width > layout.width && fontSize > layout.minFontSize) {
+      fontSize = Math.max(layout.minFontSize, fontSize - 0.5);
+      setFont();
+    }
+
+    ctx.strokeText(value, 0, 0, layout.width);
+    ctx.fillText(value, 0, 0, layout.width);
+    ctx.restore();
+  };
+
   const loadThemedImage = async (src, theme, options) => {
     const recoloredSrc = await RecolorModule.get(src, theme, options);
     return loadImage(recoloredSrc);
@@ -3166,6 +3268,9 @@ const ExportModule = (() => {
             }
           });
         }
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+        drawRibbonText(ctx, state.name, ConfigModule.RIBBON_TEXT_LAYOUT.name);
+        drawRibbonText(ctx, state.coord, ConfigModule.RIBBON_TEXT_LAYOUT.coord);
       } else if (side === 'back') {
         const backImage = await loadThemedImage(`card_parts/back_${backVar}.png`, state.backTheme);
         const backChar = await loadImage(state.backImageSrc);
