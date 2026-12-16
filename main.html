@@ -290,6 +290,16 @@
     object-fit: contain;
     pointer-events: none;
   }
+  .ribbon-text-curved { overflow: visible; }
+  .ribbon-text-char {
+    position: absolute;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    transform-origin: center center;
+  }
 
   /* 앞면(FRONT) UI 요소들 */
   .front-top-ribbon {
@@ -1974,7 +1984,7 @@
           </div>
 
           <div class="ribbon-text" id="frontNameRibbonText" aria-hidden="true"></div>
-          <div class="ribbon-text" id="frontCoordRibbonText" aria-hidden="true"></div>
+          <div class="ribbon-text ribbon-text-curved" id="frontCoordRibbonText" aria-hidden="true"></div>
 
         </div>
       </div>
@@ -2066,8 +2076,8 @@ const ConfigModule = (() => {
   // 등급별 뒷면 배경 (card_parts/back_<variant>.png)
   const RARITY_BACK_VARIANT = { '2': 'blue', '3': 'blue', '4': 'purple', 'SP': 'purple' };
   const RIBBON_TEXT_LAYOUT = {
-    name: { x: -11, y: 8, width: 104, height: 22, angle: -30, fontSize: 14, minFontSize: 7 },
-    coord: { x: 88, y: 360, width: 142, height: 24, angle: -15, fontSize: 15, minFontSize: 7 }
+    name: { x: -12, y: 8, width: 104, height: 22, angle: -30, fontSize: 14, minFontSize: 7 },
+    coord: { x: 88, y: 355, width: 142, height: 24, angle: -13, curve: -0.03, fontSize: 15, minFontSize: 7 }
   };
   // 앞면 파츠 접미사 → 프레임 파일 매핑
   const FRONT_PART_FILES = {
@@ -2511,20 +2521,66 @@ const StorageModule = (() => {
  */
 const CanvasRenderModule = (() => {
   let renderToken = 0;   // 비동기 리컬러 결과가 뒤늦게 덮어쓰지 않도록 하는 토큰
+  const ribbonMeasureContext = document.createElement('canvas').getContext('2d');
+  const ribbonFont = (fontSize) => `900 ${fontSize}px 'Jua', 'Gulim', '굴림', sans-serif`;
+
+  const getRibbonMetrics = (text, layout) => {
+    const characters = Array.from(text);
+    let fontSize = layout.fontSize;
+    let widths = [];
+    let totalWidth = 0;
+    const measure = () => {
+      ribbonMeasureContext.font = ribbonFont(fontSize);
+      widths = characters.map((character) => ribbonMeasureContext.measureText(character).width);
+      totalWidth = widths.reduce((sum, width) => sum + width, 0);
+    };
+    measure();
+    while (totalWidth > layout.width && fontSize > layout.minFontSize) {
+      fontSize = Math.max(layout.minFontSize, fontSize - 0.5);
+      measure();
+    }
+    return { characters, fontSize, widths, totalWidth };
+  };
 
   const applyElementColors = (state) => {
     document.documentElement.style.setProperty('--card-theme', state.frontTheme || '#F04E8A');
   };
 
   const setRibbonText = (element, text, layout) => {
-    element.textContent = String(text || '');
+    const value = String(text || '');
+    element.dataset.text = value;
     element.style.left = `${layout.x}px`;
     element.style.top = `${layout.y}px`;
     element.style.width = `${layout.width}px`;
     element.style.height = `${layout.height}px`;
     element.style.transform = `rotate(${layout.angle}deg)`;
 
-    const fitText = () => {
+    const renderText = () => {
+      const currentText = element.dataset.text || '';
+      if (layout.curve) {
+        element.replaceChildren();
+        const { characters, fontSize, widths, totalWidth } = getRibbonMetrics(currentText, layout);
+        element.style.fontSize = `${fontSize}px`;
+        let cursor = 0;
+        const startX = (layout.width - totalWidth) / 2;
+        characters.forEach((character, index) => {
+          const width = widths[index];
+          const t = totalWidth ? (cursor + width / 2) / totalWidth : 0.5;
+          const curveHeight = layout.curve * totalWidth;
+          const yOffset = -4 * curveHeight * t * (1 - t);
+          const tangent = Math.atan(4 * layout.curve * (2 * t - 1)) * 180 / Math.PI;
+          const span = document.createElement('span');
+          span.className = 'ribbon-text-char';
+          span.textContent = character;
+          span.style.left = `${startX + cursor}px`;
+          span.style.width = `${width}px`;
+          span.style.transform = `translateY(${yOffset}px) rotate(${tangent}deg)`;
+          element.appendChild(span);
+          cursor += width;
+        });
+        return;
+      }
+      element.textContent = currentText;
       let fontSize = layout.fontSize;
       element.style.fontSize = `${fontSize}px`;
       while (element.scrollWidth > element.clientWidth && fontSize > layout.minFontSize) {
@@ -2532,8 +2588,8 @@ const CanvasRenderModule = (() => {
         element.style.fontSize = `${fontSize}px`;
       }
     };
-    fitText();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitText);
+    renderText();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderText);
   };
 
   const renderCard = (state) => {
@@ -3157,6 +3213,21 @@ const ExportModule = (() => {
     const value = String(text || '').trim();
     if (!value) return;
 
+    let fontSize = layout.fontSize;
+    const setFont = () => {
+      ctx.font = `900 ${fontSize}px 'Jua', 'Gulim', '굴림', sans-serif`;
+    };
+    setFont();
+    let characters = Array.from(value);
+    let widths = characters.map((character) => ctx.measureText(character).width);
+    let totalWidth = widths.reduce((sum, width) => sum + width, 0);
+    while (totalWidth > layout.width && fontSize > layout.minFontSize) {
+      fontSize = Math.max(layout.minFontSize, fontSize - 0.5);
+      setFont();
+      widths = characters.map((character) => ctx.measureText(character).width);
+      totalWidth = widths.reduce((sum, width) => sum + width, 0);
+    }
+
     ctx.save();
     ctx.translate(layout.x + layout.width / 2, layout.y + layout.height / 2);
     ctx.rotate(layout.angle * Math.PI / 180);
@@ -3170,18 +3241,26 @@ const ExportModule = (() => {
     ctx.shadowBlur = 2;
     ctx.shadowOffsetY = 1;
 
-    let fontSize = layout.fontSize;
-    const setFont = () => {
-      ctx.font = `900 ${fontSize}px 'Jua', 'Gulim', '굴림', sans-serif`;
-    };
-    setFont();
-    while (ctx.measureText(value).width > layout.width && fontSize > layout.minFontSize) {
-      fontSize = Math.max(layout.minFontSize, fontSize - 0.5);
-      setFont();
+    if (layout.curve) {
+      let cursor = -totalWidth / 2;
+      characters.forEach((character, index) => {
+        const width = widths[index];
+        const t = totalWidth ? (cursor + width / 2 + totalWidth / 2) / totalWidth : 0.5;
+        const curveHeight = layout.curve * totalWidth;
+        const yOffset = -4 * curveHeight * t * (1 - t);
+        const tangent = Math.atan(4 * layout.curve * (2 * t - 1));
+        ctx.save();
+        ctx.translate(cursor + width / 2, yOffset);
+        ctx.rotate(tangent);
+        ctx.strokeText(character, 0, 0);
+        ctx.fillText(character, 0, 0);
+        ctx.restore();
+        cursor += width;
+      });
+    } else {
+      ctx.strokeText(value, 0, 0, layout.width);
+      ctx.fillText(value, 0, 0, layout.width);
     }
-
-    ctx.strokeText(value, 0, 0, layout.width);
-    ctx.fillText(value, 0, 0, layout.width);
     ctx.restore();
   };
 
