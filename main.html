@@ -1846,11 +1846,22 @@
   #el-backChar.has-image { border: 0; background: transparent; }
   #el-backChar.has-image .photo-empty { display: none; }
 
-  /* 완성 앞면 이미지 사용 등급 (★2/★3)
+  /* 완성 앞면 이미지 사용 등급 (★2/★3/SPECIAL)
      - card_parts/front_2star.png · front_3star.png 한 장을 앞면 전체로 얹고,
        사진창은 투명 처리되어 아래 캐릭터 사진이 비쳐 보인다.
-     - 이때 개별 파츠 레이어는 숨긴다. */
+     - 이때 개별 파츠 레이어는 숨긴다. (SPECIAL 글씨는 별도 레이어로 그 위에 얹음) */
   #frontCard.show-frontbase .card-part { display: none !important; }
+
+  /* 스페셜(SP) 전용 SPECIAL 글씨 레이어 (별 자리, 앞면 이미지 위) */
+  .special-tag {
+    position: absolute;
+    display: none;
+    pointer-events: none;
+    transform: rotate(-18deg);
+    transform-origin: center center;
+    z-index: 9 !important;
+  }
+  .special-tag.show { display: block; }
 
   /* 색상(리컬러) 미리보기용 스와치 */
   .theme-row {
@@ -1953,6 +1964,9 @@
           <div class="draggable-el card-part" data-el="starsBox" id="el-starsBox">
             <img class="part-img" id="partImg-starsBox" src="card_parts/front_pink_stars.png" alt="">
           </div>
+
+          <!-- 스페셜(SP) 전용: 별 자리에 얹는 SPECIAL 글씨 (SP 등급일 때만 표시) -->
+          <img class="special-tag" id="specialTagImg" src="" alt="">
         </div>
       </div>
 
@@ -2053,10 +2067,20 @@ const ConfigModule = (() => {
   };
   // 등급별 "완성된 앞면 이미지" (card_parts/<base>.png).
   // 지정된 등급은 파츠 조합 대신 이 한 장을 앞면 전체로 사용한다.
-  const RARITY_FRONT_BASE = { '2': 'front_2star', '3': 'front_3star' };
+  // SP(스페셜)는 2성 완성 앞면을 바탕으로 쓰고, 그 위 별 자리에 SPECIAL 글씨를 얹는다.
+  const RARITY_FRONT_BASE = { '2': 'front_2star', '3': 'front_3star', 'SP': 'front_2star' };
   const getFrontSet = (rarity) => RARITY_FRONT_SET[rarity] || 'front_pink';
   const getBackVariant = (rarity) => RARITY_BACK_VARIANT[rarity] || 'blue';
   const getFrontBase = (rarity) => RARITY_FRONT_BASE[rarity] || null;
+
+  // 스페셜(SP) 카드: 앞면 우측 하단 "별 자리"에 얹는 SPECIAL 글씨 이미지.
+  // (좌표는 카드 280x408 CSS 기준)
+  const SPECIAL_TAG = {
+    src: 'card_parts/special_stars.png',
+    defaultPos: { x: 161, y: 349 },
+    defaultSize: { width: 128, height: 42 },
+    rotateDeg: -18
+  };
   // 색상(리컬러)을 적용하지 않는 파츠 (등급 별은 금색 유지)
   const RECOLOR_EXCLUDE_PARTS = new Set(['stars']);
 
@@ -2112,7 +2136,7 @@ const ConfigModule = (() => {
     }
   };
 
-  return { BASE_COLORS, ELEMENTS_META, MOVABLE_ELEMENTS, RARITY_PRESETS, FRONT_PART_FILES, getFrontSet, getBackVariant, getFrontBase, RECOLOR_EXCLUDE_PARTS };
+  return { BASE_COLORS, ELEMENTS_META, MOVABLE_ELEMENTS, RARITY_PRESETS, FRONT_PART_FILES, getFrontSet, getBackVariant, getFrontBase, RECOLOR_EXCLUDE_PARTS, SPECIAL_TAG };
 })();
 
 /**
@@ -2560,6 +2584,19 @@ const CanvasRenderModule = (() => {
         const exclude = ConfigModule.RECOLOR_EXCLUDE_PARTS.has(suffix);
         RecolorModule.get(src, frontTheme, { exclude }).then((url) => setImg(id, url));
       });
+    }
+
+    // 스페셜(SP): 완성 앞면의 "별 자리" 위에 SPECIAL 글씨를 얹는다. (그 외 등급은 숨김)
+    const specialTag = ConfigModule.SPECIAL_TAG;
+    const tagImg = document.getElementById('specialTagImg');
+    const isSpecial = state.rarity === 'SP';
+    tagImg.classList.toggle('show', isSpecial);
+    if (isSpecial) {
+      tagImg.src = specialTag.src;
+      tagImg.style.left = `${specialTag.defaultPos.x}px`;
+      tagImg.style.top = `${specialTag.defaultPos.y}px`;
+      tagImg.style.width = `${specialTag.defaultSize.width}px`;
+      tagImg.style.height = `${specialTag.defaultSize.height}px`;
     }
 
     // ---------------- 뒷면 ----------------
@@ -3113,7 +3150,9 @@ const ExportModule = (() => {
       emblem: `card_parts/${frontSet}_emblem.png`,
       coordRibbon: `card_parts/${frontSet}_coordRibbon.png`,
       stars: `card_parts/${frontSet}_stars.png`,
-      back: `card_parts/back_${backVar}.png`
+      back: `card_parts/back_${backVar}.png`,
+      // 스페셜(SP) 글씨: SP 등급일 때만 별 자리에 얹는다.
+      special: state.rarity === 'SP' ? ConfigModule.SPECIAL_TAG.src : ''
     };
 
     Promise.all([
@@ -3134,6 +3173,18 @@ const ExportModule = (() => {
           drawContain(ctx, img.frontChar, frontX + px(P.charImg.x), topY + px(P.charImg.y), px(S.charImg.width), px(S.charImg.height));
         }
         if (img.frame) ctx.drawImage(img.frame, frontX, topY, CW, CH);
+        // 별 자리에 SPECIAL 글씨 합성 (SP 등급, 대각선 회전)
+        if (img.special) {
+          const sp = ConfigModule.SPECIAL_TAG;
+          const sw = px(sp.defaultSize.width), sh = px(sp.defaultSize.height);
+          const cx = frontX + px(sp.defaultPos.x) + sw / 2;
+          const cy = topY + px(sp.defaultPos.y) + sh / 2;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(sp.rotateDeg * Math.PI / 180);
+          ctx.drawImage(img.special, -sw / 2, -sh / 2, sw, sh);
+          ctx.restore();
+        }
       } else {
         if (img.frame) ctx.drawImage(img.frame, frontX, topY, CW, CH);
         if (img.frontChar) {
