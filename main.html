@@ -2062,8 +2062,8 @@ const ConfigModule = (() => {
     codeBadge: { label: '카드 코드 배지', defaultPos: { x: 220, y: 2 }, defaultSize: { width: 60, height: 26 } },
     bpBox: { label: 'POWER 삼각형', defaultPos: { x: 155, y: 253 }, defaultSize: { width: 125, height: 105 } },
     brandBox: { label: '브랜드 엠블럼', defaultPos: { x: 0, y: 331 }, defaultSize: { width: 70, height: 75 } },
-    coordRibbon: { label: '코디 이름 리본', defaultPos: { x: 46, y: 349 }, defaultSize: { width: 234, height: 50 } },
-    starsBox: { label: '등급 별', defaultPos: { x: 181, y: 347 }, defaultSize: { width: 97, height: 55 } },
+    coordRibbon: { label: '코디 이름 리본', defaultPos: { x: 46, y: 311 }, defaultSize: { width: 260, height: 90 } },
+    starsBox: { label: '등급 별', defaultPos: { x: 151, y: 337 }, defaultSize: { width: 137, height: 75 } },
     backChar: { label: '뒷면 캐릭터 사진', defaultPos: { x: 0, y: 40 }, defaultSize: { width: 172, height: 364 } }
   };
 
@@ -2097,8 +2097,47 @@ const ConfigModule = (() => {
   const getBackVariant = (rarity) => RARITY_BACK_VARIANT[rarity] || 'blue';
   const getFrontBase = (rarity) => RARITY_FRONT_BASE[rarity] || null;
 
-  // 색상(리컬러)을 적용하지 않는 파츠 (등급 별은 금색 유지)
-  const RECOLOR_EXCLUDE_PARTS = new Set(['stars']);
+  const powerProtection = {
+    protectedRects: [[575, 775, 740, 844], [646, 910, 727, 979]],
+    protectedLines: [
+      [510, 795, 798, 824, 12],
+      [798, 824, 710, 1000, 12],
+      [710, 1000, 510, 795, 12]
+    ]
+  };
+  const starProtectionPolygon = (cx, cy, radius) =>
+    Array.from({ length: 32 }, (_, index) => {
+      const angle = index * Math.PI / 16;
+      return [cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius];
+    });
+  const frontBaseRecolorOptions = {
+    front_2star: {
+      tol: 180,
+      ...powerProtection,
+      protectedPolygons: [starProtectionPolygon(638, 1094, 49), starProtectionPolygon(719, 1085, 65)]
+    },
+    front_3star: {
+      tol: 180,
+      ...powerProtection,
+      protectedPolygons: [
+        starProtectionPolygon(600, 1100, 37),
+        starProtectionPolygon(652, 1090, 49),
+        starProtectionPolygon(719, 1085, 65)
+      ]
+    },
+    front_special: {
+      tol: 180,
+      ...powerProtection,
+      preserveColorRegions: [
+        { bounds: [510, 1005, 814, 1166], background: [240, 160, 0], distance: 45 },
+        //{ bounds: [0, 1000, 185, 1186], background: [240, 160, 0], distance: 45 }
+      ]
+    }
+  };
+  const getFrontBaseRecolorOptions = (base) => frontBaseRecolorOptions[base] || {};
+
+  // POWER 삼각형과 등급 별은 원래 색을 유지한다.
+  const RECOLOR_EXCLUDE_PARTS = new Set(['bpTriangle', 'stars']);
 
   // 2성, 3성, 4성, SPECIAL 기본 프리셋 데이터
   const RARITY_PRESETS = {
@@ -2152,22 +2191,21 @@ const ConfigModule = (() => {
     }
   };
 
-  return { BASE_COLORS, ELEMENTS_META, MOVABLE_ELEMENTS, RARITY_PRESETS, FRONT_PART_FILES, RIBBON_TEXT_LAYOUT, getFrontSet, getBackVariant, getFrontBase, RECOLOR_EXCLUDE_PARTS };
+  return { BASE_COLORS, ELEMENTS_META, MOVABLE_ELEMENTS, RARITY_PRESETS, FRONT_PART_FILES, RIBBON_TEXT_LAYOUT, getFrontSet, getBackVariant, getFrontBase, getFrontBaseRecolorOptions, RECOLOR_EXCLUDE_PARTS };
 })();
 
 /**
  * =========================================================================
- * [MODULE 1-B] RecolorModule: 카드 파츠 이미지를 "틀(template)"로 삼아
- *   테마 색만 실시간으로 바꾼다. (미리 렌더된 완성 이미지를 교체하는 방식 X)
- *   - 이미지에서 가장 두드러지는(채도 높은) 색상(hue)을 자동 추출한 뒤,
- *     그 색상 계열 픽셀만 목표 RGB 색상으로 치환한다.
- *   - 금색 별/무지개 글자처럼 원래 색이 다른 영역은 그대로 유지된다.
+ * [MODULE 1-B] RecolorModule: 앞면 테마 배경색을 이미지에 적용한다.
+ *   - 각 픽셀의 색조 차이와 명암을 유지하면서 대표 색조만 이동한다.
+ *   - 합쳐진 앞면은 보호 마스크로 POWER·별·로고 색을 보존한다.
  * =========================================================================
  */
 const RecolorModule = (() => {
   const imgCache = new Map();   // src -> HTMLImageElement
   const hueCache = new Map();   // src -> {hue, sat}
   const outCache = new Map();   // key -> Promise<dataURL>
+  const protectionMaskCache = new WeakMap();
 
   const loadImg = (src) => new Promise((resolve) => {
     if (!src) { resolve(null); return; }
@@ -2226,6 +2264,73 @@ const RecolorModule = (() => {
 
   const hueDist = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
 
+  const pointInPolygon = (x, y, points) => {
+    let inside = false;
+    for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+      const [xi, yi] = points[i], [xj, yj] = points[j];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  };
+
+  const distanceToSegmentSquared = (x, y, x1, y1, x2, y2) => {
+    const dx = x2 - x1, dy = y2 - y1;
+    const lengthSquared = dx * dx + dy * dy;
+    const t = lengthSquared ? Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / lengthSquared)) : 0;
+    const nearestX = x1 + t * dx, nearestY = y1 + t * dy;
+    return (x - nearestX) ** 2 + (y - nearestY) ** 2;
+  };
+
+  const createProtectionMask = (width, height, opts) => {
+    if (!opts.protectedRects && !opts.protectedPolygons && !opts.protectedLines) return null;
+    let sizes = protectionMaskCache.get(opts);
+    if (!sizes) {
+      sizes = new Map();
+      protectionMaskCache.set(opts, sizes);
+    }
+    const sizeKey = `${width}x${height}`;
+    if (sizes.has(sizeKey)) return sizes.get(sizeKey);
+
+    const mask = new Uint8Array(width * height);
+    (opts.protectedRects || []).forEach(([x1, y1, x2, y2]) => {
+      const left = Math.max(0, Math.floor(x1)), right = Math.min(width, Math.ceil(x2));
+      const top = Math.max(0, Math.floor(y1)), bottom = Math.min(height, Math.ceil(y2));
+      for (let y = top; y < bottom; y++) mask.fill(1, y * width + left, y * width + right);
+    });
+    (opts.protectedPolygons || []).forEach((points) => {
+      const minX = Math.max(0, Math.floor(Math.min(...points.map(([x]) => x))));
+      const maxX = Math.min(width, Math.ceil(Math.max(...points.map(([x]) => x))));
+      const minY = Math.max(0, Math.floor(Math.min(...points.map(([, y]) => y))));
+      const maxY = Math.min(height, Math.ceil(Math.max(...points.map(([, y]) => y))));
+      for (let y = minY; y < maxY; y++) {
+        for (let x = minX; x < maxX; x++) {
+          if (pointInPolygon(x + 0.5, y + 0.5, points)) mask[y * width + x] = 1;
+        }
+      }
+    });
+    (opts.protectedLines || []).forEach(([x1, y1, x2, y2, thickness]) => {
+      const radius = thickness / 2;
+      const minX = Math.max(0, Math.floor(Math.min(x1, x2) - radius));
+      const maxX = Math.min(width, Math.ceil(Math.max(x1, x2) + radius));
+      const minY = Math.max(0, Math.floor(Math.min(y1, y2) - radius));
+      const maxY = Math.min(height, Math.ceil(Math.max(y1, y2) + radius));
+      for (let y = minY; y < maxY; y++) {
+        for (let x = minX; x < maxX; x++) {
+          if (distanceToSegmentSquared(x + 0.5, y + 0.5, x1, y1, x2, y2) <= radius * radius) mask[y * width + x] = 1;
+        }
+      }
+    });
+    sizes.set(sizeKey, mask);
+    return mask;
+  };
+
+  const isPreservedByColorRegion = (x, y, r, g, b, regions) => regions.some((region) => {
+    const [x1, y1, x2, y2] = region.bounds;
+    if (x < x1 || x >= x2 || y < y1 || y >= y2) return false;
+    const distance = Math.hypot(r - region.background[0], g - region.background[1], b - region.background[2]);
+    return distance > region.distance;
+  });
+
   // 이미지에서 대표(채도 높은) 색상 추출
   const detectHue = (img) => {
     const cacheKey = img.src;
@@ -2238,17 +2343,24 @@ const RecolorModule = (() => {
     try { data = cx.getImageData(0, 0, cv.width, cv.height).data; }
     catch (e) { const r = { hue: 340, sat: 0.5 }; hueCache.set(cacheKey, r); return r; }
     const bins = new Array(36).fill(0);
+    const hueSums = new Array(36).fill(0);
     const cnts = new Array(36).fill(0);
     for (let i = 0; i < data.length; i += 4) {
       if (data[i + 3] < 40) continue;
       const c = rgbToHsl(data[i], data[i + 1], data[i + 2]);
       if (c.s < 0.22 || c.l < 0.12 || c.l > 0.94) continue;
       const b = Math.floor(c.h / 10) % 36;
-      bins[b] += c.s; cnts[b]++;
+      bins[b] += c.s;
+      hueSums[b] += c.h * c.s;
+      cnts[b]++;
     }
     let best = 0, bv = -1, total = 0;
     for (let b = 0; b < 36; b++) { total += cnts[b]; if (bins[b] > bv) { bv = bins[b]; best = b; } }
-    const res = { hue: best * 10 + 5, sat: cnts[best] > 0 ? Math.min(1, bins[best] / cnts[best]) : 0, count: total };
+    const res = {
+      hue: bins[best] > 0 ? hueSums[best] / bins[best] : best * 10 + 5,
+      sat: cnts[best] > 0 ? Math.min(1, bins[best] / cnts[best]) : 0,
+      count: total
+    };
     hueCache.set(cacheKey, res);
     return res;
   };
@@ -2259,8 +2371,8 @@ const RecolorModule = (() => {
     if (!src) return Promise.resolve(src);
     if (!targetHex) return Promise.resolve(src);            // 빈 값 = 원본 유지
     if (opts.exclude) return Promise.resolve(src);          // 제외 파츠 = 원본 유지
-    const tol = opts.tol || 40;
-    const key = `${src}|${targetHex}|${tol}`;
+    const tol = opts.tol || 180;
+    const key = `${src}|${targetHex}|${tol}|${JSON.stringify(opts)}`;
     if (outCache.has(key)) return outCache.get(key);
 
     const p = loadImg(src).then((img) => {
@@ -2279,12 +2391,19 @@ const RecolorModule = (() => {
       try { id = cx.getImageData(0, 0, cv.width, cv.height); }
       catch (e) { return src; }
       const d = id.data;
+      const protectedMask = createProtectionMask(cv.width, cv.height, opts);
       for (let i = 0; i < d.length; i += 4) {
         if (d[i + 3] < 20) continue;
         const c = rgbToHsl(d[i], d[i + 1], d[i + 2]);
         if (c.s < 0.20 || c.l < 0.10 || c.l > 0.95) continue;     // 흰/검/회색 계열 보존
         if (hueDist(c.h, dom.hue) > tol) continue;                 // 다른 색(금색 등) 보존
-        const out = hslToRgb(tc.h, Math.max(tc.s, 0.28), c.l);     // 명도(음영)는 유지
+        const pixelIndex = i / 4;
+        const x = pixelIndex % cv.width, y = Math.floor(pixelIndex / cv.width);
+        if (protectedMask && protectedMask[pixelIndex]) continue;
+        if (opts.preserveColorRegions && isPreservedByColorRegion(x, y, d[i], d[i + 1], d[i + 2], opts.preserveColorRegions)) continue;
+        const shiftedHue = (c.h + tc.h - dom.hue + 360) % 360;
+        const shiftedSat = Math.max(0, Math.min(1, c.s + tc.s - dom.sat));
+        const out = hslToRgb(shiftedHue, shiftedSat, c.l);         // hue/채도 차이와 명암을 유지
         d[i] = out.r; d[i + 1] = out.g; d[i + 2] = out.b;
       }
       cx.putImageData(id, 0, 0);
@@ -2354,10 +2473,16 @@ const StateModule = (() => {
     notify();
   };
 
-  // 색상 지정: 함께 모드면 앞·뒤 동시, 따로 모드면 해당 면만
+  // 앞면 배경의 테마 색을 지정한다.
   const setTheme = (side, hex) => {
-    if (state.colorLink) setState({ frontTheme: hex, backTheme: hex });
-    else setState(side === 'back' ? { backTheme: hex } : { frontTheme: hex });
+    if (side !== 'front') return;
+    let value = String(hex || '').trim().replace(/^#/, '');
+    if (value.length === 3 && /^[0-9a-f]{3}$/i.test(value)) value = value.split('').map((c) => c + c).join('');
+    if (value && !/^[0-9a-f]{6}$/i.test(value)) {
+      window.alert('색상 코드는 #RGB 또는 #RRGGBB 형식으로 입력해 주세요.');
+      return;
+    }
+    setState({ frontTheme: value ? `#${value.toUpperCase()}` : '' });
   };
 
   const updatePosition = (elKey, x, y) => {
@@ -2642,15 +2767,16 @@ const CanvasRenderModule = (() => {
     // ---------------- 앞면 ----------------
     // 이미지를 "틀(template)"로 두고, 선택한 테마 색(RGB)으로 색만 실시간 치환한다.
     const frontTheme = state.frontTheme;
-    const backTheme = state.backTheme;
 
     // 일부 등급(★2/★3/SP)은 파츠 조합 대신 "완성된 앞면 이미지" 한 장을 앞면 전체로 사용한다.
     const frontBase = ConfigModule.getFrontBase(state.rarity);
     document.getElementById('frontCard').classList.toggle('show-frontbase', Boolean(frontBase));
 
     if (frontBase) {
-      // 완성 앞면 이미지 (사진창이 투명 → 아래 캐릭터 사진이 비쳐 보인다)
-      setImg('frontFrameImg', `card_parts/${frontBase}.png`);
+      // 합쳐진 앞면은 보호 마스크로 POWER·별·로고 색을 보존한다.
+      const src = `card_parts/${frontBase}.png`;
+      RecolorModule.get(src, frontTheme, ConfigModule.getFrontBaseRecolorOptions(frontBase))
+        .then((url) => setImg('frontFrameImg', url));
     } else {
       // 등급별 앞면 파츠 세트 (front_pink / front_yellow / front_black) — 테마 색 실시간 치환
       const frontSet = ConfigModule.getFrontSet(state.rarity);
@@ -2672,7 +2798,7 @@ const CanvasRenderModule = (() => {
 
     // ---------------- 뒷면 ----------------
     const backSrc = `card_parts/back_${ConfigModule.getBackVariant(state.rarity)}.png`;
-    RecolorModule.get(backSrc, backTheme).then((url) => setImg('backBgImg', url));
+    setImg('backBgImg', backSrc);
 
     // 등급 버튼 활성화 표시
     document.querySelectorAll('.rarity-btn').forEach(btn => {
@@ -2736,49 +2862,32 @@ const CanvasRenderModule = (() => {
       nameInput.addEventListener('input', () => StateModule.setState({ name: nameInput.value }));
       coordInput.addEventListener('input', () => StateModule.setState({ coord: coordInput.value }));
     } else if (tab === 'color') {
-      const link = state.colorLink;
       const frontVal = state.frontTheme || '';
-      const backVal = state.backTheme || '';
       const effFront = frontVal || '#F04E8A';
-      const effBack = backVal || '#0095E8';
       const frontRow = `
         <div class="theme-row">
-          <span class="theme-label">${link ? '앞·뒤 색' : '앞면 색'}</span>
+          <span class="theme-label">앞면 배경</span>
           <input type="color" value="${effFront}" style="width:40px; height:30px; border:none; cursor:pointer;"
             onchange="StateModule.setTheme('front', this.value)">
           <input class="input-sm hex-input" value="${frontVal.toUpperCase()}" placeholder="AUTO"
             onchange="StateModule.setTheme('front', this.value.trim())">
           <button class="btn" onclick="StateModule.setTheme('front', '')">자동(원본)</button>
         </div>`;
-      const backRow = `
-        <div class="theme-row">
-          <span class="theme-label">뒷면 색</span>
-          <input type="color" value="${effBack}" style="width:40px; height:30px; border:none; cursor:pointer;"
-            onchange="StateModule.setTheme('back', this.value)">
-          <input class="input-sm hex-input" value="${backVal.toUpperCase()}" placeholder="AUTO"
-            onchange="StateModule.setTheme('back', this.value.trim())">
-          <button class="btn" onclick="StateModule.setTheme('back', '')">자동(원본)</button>
-        </div>`;
       drawer.innerHTML = `
         <div class="drawer-info">
-          <h4>카드 컬러 (RGB 값으로 변경)</h4>
-          <p>카드 이미지를 <b>틀</b>로 두고 색만 바뀝니다. 금색 별과 무지개 글자는 원래 색을 유지해요.</p>
+          <h4>앞면 배경 컬러 (RGB 값으로 변경)</h4>
+          <p>앞면 배경만 바뀝니다. POWER, 뒷면 배경, 별, SPECIAL 글자는 원본 색을 유지해요.</p>
         </div>
         <div class="drawer-controls">
-          <div class="mode-toggle">
-            <button class="${link ? 'active' : ''}" onclick="StateModule.setState({ colorLink: true, backTheme: StateModule.getState().frontTheme })">앞·뒤 함께</button>
-            <button class="${!link ? 'active' : ''}" onclick="StateModule.setState({ colorLink: false })">앞·뒤 따로</button>
-          </div>
+          ${frontRow}
         </div>
-        ${frontRow}
-        ${link ? '' : backRow}
       `;
     } else if (tab === 'baseColor') {
       const swatches = ConfigModule.BASE_COLORS.map(c => {
-        const active = (state.frontTheme || '').toUpperCase() === c.hex && (state.backTheme || '').toUpperCase() === c.hex;
+        const active = (state.frontTheme || '').toUpperCase() === c.hex;
         return `
         <button class="btn ${active ? 'btn-primary' : ''}"
-          onclick="StateModule.setState({ frontTheme: '${c.hex}', backTheme: '${c.hex}' })">
+          onclick="StateModule.setTheme('front', '${c.hex}')">
           <span style="display:inline-block; width:14px; height:14px; border-radius:4px; background:${c.hex}; border:1px solid #fff;"></span>
           ${c.name}
         </button>`;
@@ -2786,11 +2895,11 @@ const CanvasRenderModule = (() => {
       drawer.innerHTML = `
         <div class="drawer-info">
           <h4>기본 컬러표 (아이프리 공식 3색 프리셋)</h4>
-          <p>파랑·노랑·핑크를 누르면 앞면과 뒷면 색이 함께 바뀝니다. 색만 바뀌고 모양은 그대로예요.</p>
+          <p>파랑·노랑·핑크를 누르면 앞면 배경만 바뀝니다. POWER, 뒷면 배경, 별, SPECIAL 글자는 원본 색을 유지해요.</p>
         </div>
         <div class="drawer-controls">
           ${swatches}
-          <button class="btn" onclick="StateModule.setState({ frontTheme: '', backTheme: '' })">↺ 자동(등급 원본)</button>
+          <button class="btn" onclick="StateModule.setTheme('front', '')">↺ 자동(등급 원본)</button>
         </div>
       `;
     } else if (tab === 'size') {
@@ -2890,7 +2999,7 @@ const CanvasRenderModule = (() => {
         const randRarity = rarities[Math.floor(Math.random() * rarities.length)];
         StateModule.applyRarityPreset(randRarity);
         StateModule.resetPositions();
-        StateModule.setState({ frontTheme: randHex, backTheme: randHex });
+        StateModule.setTheme('front', randHex);
       };
     }
 
@@ -3309,13 +3418,21 @@ const ExportModule = (() => {
       if (side === 'front') {
         const frontSources = frontBase
           ? {
-              frame: { src: `card_parts/${frontBase}.png` }
+              frame: {
+                src: `card_parts/${frontBase}.png`,
+                recolor: true,
+                options: ConfigModule.getFrontBaseRecolorOptions(frontBase)
+              }
             }
           : {
               frame: { src: `card_parts/${frontSet}_frame.png`, recolor: true },
               nameRibbon: { src: `card_parts/${frontSet}_nameRibbon.png`, recolor: true },
               codeBadge: { src: `card_parts/${frontSet}_codeBadge.png`, recolor: true },
-              bpTriangle: { src: `card_parts/${frontSet}_bpTriangle.png`, recolor: true },
+              bpTriangle: {
+                src: `card_parts/${frontSet}_bpTriangle.png`,
+                recolor: true,
+                exclude: ConfigModule.RECOLOR_EXCLUDE_PARTS.has('bpTriangle')
+              },
               emblem: { src: `card_parts/${frontSet}_emblem.png`, recolor: true },
               coordRibbon: { src: `card_parts/${frontSet}_coordRibbon.png`, recolor: true },
               stars: {
@@ -3327,7 +3444,7 @@ const ExportModule = (() => {
         const imageEntries = Object.entries(frontSources).filter(([, entry]) => entry);
         const frontImages = Object.fromEntries(await Promise.all(imageEntries.map(async ([key, entry]) => {
           const image = entry.recolor
-            ? await loadThemedImage(entry.src, state.frontTheme, { exclude: entry.exclude })
+            ? await loadThemedImage(entry.src, state.frontTheme, entry.options || { exclude: entry.exclude })
             : await loadImage(entry.src);
           return [key, image];
         })));
@@ -3351,7 +3468,7 @@ const ExportModule = (() => {
         drawRibbonText(ctx, state.name, ConfigModule.RIBBON_TEXT_LAYOUT.name);
         drawRibbonText(ctx, state.coord, ConfigModule.RIBBON_TEXT_LAYOUT.coord);
       } else if (side === 'back') {
-        const backImage = await loadThemedImage(`card_parts/back_${backVar}.png`, state.backTheme);
+        const backImage = await loadImage(`card_parts/back_${backVar}.png`);
         const backChar = await loadImage(state.backImageSrc);
         ctx.drawImage(backImage, 0, topY, CW, CH);
         if (backChar) {
