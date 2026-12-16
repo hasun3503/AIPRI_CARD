@@ -1,0 +1,672 @@
+
+  @import url('https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=Noto+Sans+KR:wght@500;700;900&display=swap');
+
+  /* =====================================================================
+     [CSS MODULE 1] 디자인 토큰 & 테마 변수 (추후 테마 확장 시 여기만 수정)
+     ===================================================================== */
+  :root {
+    --ui-bg: #f4f7fb;
+    --ui-surface: #ffffff;
+    --ui-border: #dce4f0;
+    --ui-text: #1e293b;
+    --ui-subtext: #64748b;
+    --ui-accent: #0077cc;
+
+    /* 기본 3색 프리셋 */
+    --aipri-blue: #0095E8;
+    --aipri-yellow: #FFB800;
+    --aipri-pink: #F04E8A;
+
+    /* 현재 활성 카드 테마 컬러 (기본값: 핑크) */
+    --card-theme: #F04E8A;
+    --card-theme-sub: #ff85b3;
+    --card-width: 310px;
+    --card-height: 452px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Noto Sans KR', sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--ui-bg);
+    color: var(--ui-text);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* =====================================================================
+     [CSS MODULE 2] 상단 헤더 & 툴바
+     ===================================================================== */
+  .top-header {
+    background: var(--ui-surface);
+    border-bottom: 1px solid var(--ui-border);
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    z-index: 50;
+  }
+
+  .brand-area {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--aipri-pink), var(--aipri-blue));
+    color: #fff;
+    font-family: 'Jua', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  .brand-title h1 {
+    font-size: 15px;
+    font-weight: 900;
+    color: var(--ui-text);
+  }
+
+  .brand-title p {
+    font-size: 11px;
+    color: var(--ui-subtext);
+  }
+
+  .status-pill {
+    background: #eef4ff;
+    border: 1px solid #c7d9ff;
+    color: #1d4ed8;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn {
+    border: 1px solid var(--ui-border);
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    padding: 6px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .btn:hover { background: #f1f5f9; }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--ui-accent); color: #fff; border-color: var(--ui-accent); }
+  .btn-primary:hover { background: #005fa3; }
+  .btn-pink { background: var(--aipri-pink); color: #fff; border-color: var(--aipri-pink); }
+
+  .rarity-group {
+    display: inline-flex;
+    background: #f1f5f9;
+    padding: 3px;
+    border-radius: 9px;
+    gap: 2px;
+  }
+
+  .rarity-btn {
+    border: none;
+    background: transparent;
+    padding: 4px 9px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 900;
+    color: var(--ui-subtext);
+    cursor: pointer;
+  }
+
+  .rarity-btn.active {
+    background: #fff;
+    color: var(--aipri-pink);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+
+  /* =====================================================================
+     [CSS MODULE 3] 중앙 작업 캔버스 (확대/축소 및 앞면·뒷면 카드 뷰)
+     ===================================================================== */
+  .workspace {
+    flex: 1;
+    position: relative;
+    overflow: auto;
+    background-image: radial-gradient(#cbd5e1 1.2px, transparent 1.2px);
+    background-size: 18px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .zoom-controls {
+    position: fixed;
+    top: 68px;
+    right: 16px;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(6px);
+    padding: 5px 8px;
+    border-radius: 10px;
+    border: 1px solid var(--ui-border);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+
+  .cards-stage {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 28px;
+    align-items: center;
+    justify-content: center;
+    transform-origin: center center;
+    transition: transform 0.12s ease-out;
+  }
+
+  .card-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .side-label {
+    background: #fff;
+    border: 1px solid var(--ui-border);
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--ui-subtext);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .side-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--card-theme);
+  }
+
+  /* 카드 본체 규격 (59 x 86mm 비율) */
+  .aipri-card {
+    width: var(--card-width);
+    height: var(--card-height);
+    border-radius: 16px;
+    position: relative;
+    overflow: hidden;
+    background: #fff;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+    border: 7px solid var(--card-theme);
+    user-select: none;
+    touch-action: none;
+  }
+
+  /* 홀로그램 및 패턴 오버레이 */
+  .card-holo-bg {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(255,255,255,0.75) 0%, transparent 45%),
+      linear-gradient(135deg, color-mix(in srgb, var(--card-theme) 28%, white), #ffffff 50%, color-mix(in srgb, var(--card-theme) 38%, white));
+    z-index: 1;
+  }
+
+  .card-holo-sparkles {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    opacity: 0.45;
+    background-image:
+      radial-gradient(circle, #fff 2px, transparent 2.5px),
+      radial-gradient(circle, rgba(255,255,255,0.8) 1.5px, transparent 2px);
+    background-size: 36px 36px, 22px 22px;
+    background-position: 0 0, 11px 11px;
+  }
+
+  /* 드래그 가능한 개별 카드 요소 공통 스타일 */
+  .draggable-el {
+    position: absolute;
+    cursor: grab;
+    transition: box-shadow 0.12s;
+  }
+  .draggable-el:active { cursor: grabbing; }
+  .draggable-el.selected-el {
+    outline: 2px dashed #ff0055;
+    outline-offset: 2px;
+    z-index: 30 !important;
+  }
+
+  /* 캐릭터 업로드 이미지 레이어 */
+  .char-image-layer {
+    z-index: 2;
+    top: 15px;
+    left: 15px;
+    width: 266px;
+    height: 410px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .char-image-layer img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+  }
+  .ribbon-text-curved { overflow: visible; }
+  .ribbon-text-char {
+    position: absolute;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    transform-origin: center center;
+  }
+
+  /* 앞면(FRONT) UI 요소들 */
+  .front-top-ribbon {
+    z-index: 10;
+    top: 0;
+    left: 0;
+    background: var(--card-theme);
+    color: #fff;
+    padding: 6px 26px 8px 14px;
+    border-bottom-right-radius: 24px;
+    font-family: 'Jua', sans-serif;
+    font-size: 16px;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.18);
+    border-bottom: 2px solid #fff;
+    border-right: 2px solid #fff;
+  }
+
+  .front-code-badge {
+    z-index: 10;
+    top: 10px;
+    right: 10px;
+    background: var(--card-theme);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 900;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1.5px solid #fff;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+  }
+
+  .front-bp-triangle {
+    z-index: 11;
+    bottom: 72px;
+    right: 12px;
+    width: 114px;
+    height: 96px;
+    background: linear-gradient(180deg, rgba(15,23,42,0.88), rgba(30,41,59,0.92));
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 8px;
+    color: #fff;
+  }
+
+  .front-bp-triangle .bp-title {
+    font-size: 9px;
+    font-weight: 900;
+    color: #fde047;
+    letter-spacing: 1px;
+  }
+
+  .front-bp-triangle .bp-val {
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 25px;
+    line-height: 1.05;
+    background: linear-gradient(180deg, #ffffff 30%, #7dd3fc 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .front-bp-triangle .bp-unit {
+    font-size: 10px;
+    font-weight: 900;
+    color: #38bdf8;
+  }
+
+  .front-brand-emblem {
+    z-index: 12;
+    bottom: 8px;
+    left: 8px;
+    background: #fff;
+    border: 2.5px solid var(--card-theme);
+    border-radius: 12px;
+    padding: 4px 8px;
+    text-align: center;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.16);
+  }
+
+  .front-brand-emblem .brand-icon { font-size: 18px; line-height: 1; }
+  .front-brand-emblem .brand-text {
+    font-size: 9px;
+    font-weight: 900;
+    color: var(--card-theme);
+    display: block;
+  }
+
+  .front-coord-ribbon {
+    z-index: 11;
+    bottom: 34px;
+    left: 56px;
+    right: 8px;
+    background: var(--card-theme);
+    color: #fff;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 2px solid #fff;
+    font-family: 'Jua', sans-serif;
+    font-size: 13px;
+    text-align: center;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .front-stars-box {
+    z-index: 12;
+    bottom: 6px;
+    right: 10px;
+    font-size: 20px;
+    font-weight: 900;
+    color: #facc15;
+    text-shadow: 0 2px 0 #b45309, 0 0 6px #fff;
+    letter-spacing: -2px;
+  }
+
+  /* 뒷면(BACK) UI 요소들 */
+  .back-card {
+    background: linear-gradient(160deg, #0b2545 0%, #134074 55%, #0077b6 100%);
+    color: #fff;
+  }
+
+  .back-header {
+    position: relative;
+    z-index: 10;
+    background: var(--card-theme);
+    padding: 8px 12px;
+    border-bottom: 2px solid #fff;
+  }
+
+  .back-header .b-code { font-size: 9px; font-weight: 800; opacity: 0.9; }
+  .back-header .b-coord { font-family: 'Jua', sans-serif; font-size: 14px; }
+
+  .back-body {
+    position: relative;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 8px;
+    padding: 10px;
+    height: calc(100% - 88px);
+  }
+
+  .back-char-preview {
+    background: rgba(255,255,255,0.12);
+    border: 1.5px solid rgba(255,255,255,0.35);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .back-char-preview img { width: 100%; height: 100%; object-fit: cover; }
+
+  .back-info-col {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .back-box {
+    background: rgba(15, 23, 42, 0.72);
+    border: 1.5px solid var(--card-theme);
+    border-radius: 8px;
+    padding: 5px 8px;
+  }
+
+  .back-box-tag {
+    display: inline-block;
+    background: var(--card-theme);
+    color: #fff;
+    font-size: 8px;
+    font-weight: 900;
+    padding: 1px 5px;
+    border-radius: 4px;
+    margin-bottom: 2px;
+  }
+
+  .back-box-val { font-size: 13px; font-weight: 900; text-align: center; }
+
+  .back-song-thumb {
+    flex: 1;
+    background: rgba(255,255,255,0.15);
+    border: 1.5px solid #fff;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 4px;
+    text-align: center;
+  }
+
+  .back-footer {
+    position: absolute;
+    bottom: 8px;
+    left: 10px;
+    right: 10px;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 8px;
+    opacity: 0.85;
+  }
+
+  .back-logo-pill {
+    background: var(--card-theme);
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1.5px solid #fff;
+    font-family: 'Jua', sans-serif;
+    font-size: 11px;
+  }
+
+  /* =====================================================================
+     [CSS MODULE 4] 하단 컨트롤 패널 & 도구 독 (Dock)
+     ===================================================================== */
+  .bottom-dock {
+    background: var(--ui-surface);
+    border-top: 1px solid var(--ui-border);
+    z-index: 50;
+  }
+
+  .sub-drawer {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--ui-border);
+    background: #f8fafc;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 54px;
+  }
+
+  .drawer-info h4 { font-size: 12px; font-weight: 900; color: var(--ui-text); }
+  .drawer-info p { font-size: 11px; color: var(--ui-subtext); }
+
+  .drawer-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .swatch-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px #cbd5e1;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  .swatch-btn:hover { transform: scale(1.1); }
+  .swatch-btn.active { box-shadow: 0 0 0 2.5px #0f172a; }
+
+  .tool-tabs {
+    display: flex;
+    overflow-x: auto;
+    padding: 8px 12px;
+    gap: 8px;
+    justify-content: center;
+  }
+
+  .tool-tab {
+    min-width: 74px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--ui-border);
+    background: #fff;
+    color: var(--ui-text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .tool-tab.active {
+    background: var(--ui-accent);
+    color: #fff;
+    border-color: var(--ui-accent);
+  }
+
+  .tool-tab span.icon { font-size: 16px; }
+
+  /* 입력 필드 */
+  .input-sm {
+    padding: 5px 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 12px;
+    background: #fff;
+  }
+
+  /* =====================================================================
+     [CSS MODULE 5] 계정 및 저장 슬롯 모달 (최대 5개)
+     ===================================================================== */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal-card {
+    background: #fff;
+    width: 100%;
+    max-width: 440px;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    max-height: 88vh;
+    overflow-y: auto;
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .notice-modal-card {
+    display: flex;
+    flex-direction: column;
+    width: min(760px, 100%);
+    max-width: 760px;
+    max-height: 84vh;
+    overflow: hidden;
+  }
+  .notice-modal-card .modal-header { flex: 0 0 auto; }
+  .notice-frame {
+    width: 100%;
+    height: min(68vh, 640px);
+    min-height: 360px;
+    border: 0;
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  .slot-item {
+    border: 1px solid var(--ui-border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f8fafc;
+  }
+
+  @media (max-width: 720px) {
+    :root {
+      --card-width: 265px;
+      --card-height: 386px;
+    }
+    .tool-tabs { justify-content: flex-start; }
+  }
+
+  

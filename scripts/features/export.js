@@ -1,0 +1,229 @@
+/**
+ * =========================================================================
+ * [MODULE 6] ExportModule: 앞면·뒷면 PNG 다운로드
+ * =========================================================================
+ */
+const ExportModule = (() => {
+  const K = 800 / 280;          // 카드 좌표(280x408) → 파츠 원본 좌표(800x1166) 배율
+  const CW = 800, CH = 1166;    // 출력 카드 1장 크기
+
+  const loadImage = (src) => new Promise((resolve, reject) => {
+    if (!src) { resolve(null); return; }
+    const im = new Image();
+    im.onload = () => resolve(im);
+    im.onerror = () => reject(new Error(`이미지를 불러오지 못했습니다: ${src}`));
+    im.src = src;
+  });
+
+  const roundRect = (ctx, x, y, w, h, r) => {
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  };
+
+  const drawContain = (ctx, im, x, y, w, h) => {
+    if (!im || !im.width) return;
+    const r = Math.min(w / im.width, h / im.height);
+    const dw = im.width * r, dh = im.height * r;
+    ctx.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  };
+
+  const drawRibbonText = (ctx, text, layout) => {
+    const value = String(text || '').trim();
+    if (!value) return;
+
+    let fontSize = layout.fontSize;
+    const setFont = () => {
+      ctx.font = `900 ${fontSize}px 'Jua', 'Gulim', '굴림', sans-serif`;
+    };
+    setFont();
+    let characters = Array.from(value);
+    let widths = characters.map((character) => ctx.measureText(character).width);
+    let totalWidth = widths.reduce((sum, width) => sum + width, 0);
+    while (totalWidth > layout.width && fontSize > layout.minFontSize) {
+      fontSize = Math.max(layout.minFontSize, fontSize - 0.5);
+      setFont();
+      widths = characters.map((character) => ctx.measureText(character).width);
+      totalWidth = widths.reduce((sum, width) => sum + width, 0);
+    }
+
+    ctx.save();
+    ctx.translate(layout.x + layout.width / 2, layout.y + layout.height / 2);
+    ctx.rotate(layout.angle * Math.PI / 180);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 0.5;
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = 'rgba(0, 0, 0, .7)';
+    ctx.shadowBlur = 2;
+    ctx.shadowOffsetY = 1;
+
+    if (layout.curve) {
+      let cursor = -totalWidth / 2;
+      characters.forEach((character, index) => {
+        const width = widths[index];
+        const t = totalWidth ? (cursor + width / 2 + totalWidth / 2) / totalWidth : 0.5;
+        const curveHeight = layout.curve * totalWidth;
+        const yOffset = -4 * curveHeight * t * (1 - t);
+        const tangent = Math.atan(4 * layout.curve * (2 * t - 1));
+        ctx.save();
+        ctx.translate(cursor + width / 2, yOffset);
+        ctx.rotate(tangent);
+        ctx.strokeText(character, 0, 0);
+        ctx.fillText(character, 0, 0);
+        ctx.restore();
+        cursor += width;
+      });
+    } else {
+      ctx.strokeText(value, 0, 0, layout.width);
+      ctx.fillText(value, 0, 0, layout.width);
+    }
+    ctx.restore();
+  };
+
+  const loadThemedImage = async (src, theme, options) => {
+    const recoloredSrc = await RecolorModule.get(src, theme, options);
+    return loadImage(recoloredSrc);
+  };
+
+  const downloadCanvas = (canvas, side, name) => {
+    const safeName = String(name || 'card').replace(/[<>:"/\\|?*\u0000-\u001F]/g, '_').trim() || 'card';
+    const link = document.createElement('a');
+    link.download = `aipri_${side}_${safeName}_${Date.now()}.png`;
+    link.href = canvas.toDataURL('image/png');
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  };
+
+  const downloadCard = async (side) => {
+    const state = StateModule.getState();
+    const frontSet = ConfigModule.getFrontSet(state.rarity);
+    const frontBase = ConfigModule.getFrontBase(state.rarity);
+    const backVar = ConfigModule.getBackVariant(state.rarity);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = CW;
+    canvas.height = CH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      window.alert('PNG 캔버스를 만들 수 없습니다.');
+      return;
+    }
+
+    const P = state.positions, S = state.sizes;
+    const px = (v) => v * K;
+    const topY = 0;
+
+    try {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, CW, CH);
+      ctx.save();
+      ctx.beginPath();
+      roundRect(ctx, 0, 0, CW, CH, 34);
+      ctx.clip();
+
+      if (side === 'front') {
+        const signMode = state.rarity === 'SIGN';
+        const frontSources = signMode
+          ? {
+              frame: { src: 'card_parts/front_yellow_sign_frame.png', recolor: true },
+              stars: {
+                src: `card_parts/${frontSet}_stars.png`,
+                recolor: true,
+                exclude: true
+              }
+            }
+          : frontBase
+          ? {
+              frame: {
+                src: `card_parts/${frontBase}.png`,
+                recolor: true,
+                options: ConfigModule.getFrontBaseRecolorOptions(frontBase)
+              }
+            }
+          : {
+              frame: { src: `card_parts/${frontSet}_frame.png`, recolor: true },
+              nameRibbon: { src: `card_parts/${frontSet}_nameRibbon.png`, recolor: true },
+              codeBadge: { src: `card_parts/${frontSet}_codeBadge.png`, recolor: true },
+              bpTriangle: {
+                src: `card_parts/${frontSet}_bpTriangle.png`,
+                recolor: true,
+                exclude: ConfigModule.RECOLOR_EXCLUDE_PARTS.has('bpTriangle')
+              },
+              emblem: { src: `card_parts/${frontSet}_emblem.png`, recolor: true },
+              coordRibbon: { src: `card_parts/${frontSet}_coordRibbon.png`, recolor: true },
+              stars: {
+                src: `card_parts/${frontSet}_stars.png`,
+                recolor: true,
+                exclude: ConfigModule.RECOLOR_EXCLUDE_PARTS.has('stars')
+              }
+            };
+        const imageEntries = Object.entries(frontSources).filter(([, entry]) => entry);
+        const frontImages = Object.fromEntries(await Promise.all(imageEntries.map(async ([key, entry]) => {
+          const image = entry.recolor
+            ? await loadThemedImage(entry.src, state.frontTheme, entry.options || { exclude: entry.exclude })
+            : await loadImage(entry.src);
+          return [key, image];
+        })));
+        const frontChar = await loadImage(state.frontImageSrc);
+
+        if (frontChar) {
+          drawContain(ctx, frontChar, px(P.charImg.x), px(P.charImg.y), px(S.charImg.width), px(S.charImg.height));
+        }
+        ctx.drawImage(frontImages.frame, 0, topY, CW, CH);
+
+        if (!frontBase) {
+          [['nameRibbon', 'nameRibbon'], ['codeBadge', 'codeBadge'], ['bpTriangle', 'bpBox'],
+           ['emblem', 'brandBox'], ['coordRibbon', 'coordRibbon'], ['stars', 'starsBox']].forEach(([imageKey, elementKey]) => {
+            const image = frontImages[imageKey];
+            const basePos = P[elementKey], baseSize = S[elementKey];
+            const pos = signMode && elementKey === 'starsBox'
+              ? { ...basePos, x: basePos.x - 30, y: basePos.y - 50 }
+              : basePos;
+            const size = signMode && elementKey === 'starsBox'
+              ? { ...baseSize, width: baseSize.width + 50, height: baseSize.height + 30 }
+              : baseSize;
+            if (image && pos && size) {
+              ctx.drawImage(image, px(pos.x), topY + px(pos.y), px(size.width), px(size.height));
+            }
+          });
+        }
+        if (!signMode) {
+          if (document.fonts && document.fonts.ready) await document.fonts.ready;
+          drawRibbonText(ctx, state.name, ConfigModule.RIBBON_TEXT_LAYOUT.name);
+          drawRibbonText(ctx, state.coord, ConfigModule.RIBBON_TEXT_LAYOUT.coord);
+        }
+      } else if (side === 'back') {
+        const backImage = await loadImage(`card_parts/back_${backVar}.png`);
+        const backChar = await loadImage(state.backImageSrc);
+        ctx.drawImage(backImage, 0, topY, CW, CH);
+        if (backChar) {
+          drawContain(ctx, backChar, px(P.backChar.x), topY + px(P.backChar.y), px(S.backChar.width), px(S.backChar.height));
+        }
+      } else {
+        throw new Error(`알 수 없는 카드 면: ${side}`);
+      }
+
+      ctx.restore();
+      downloadCanvas(canvas, side, state.name);
+    } catch (error) {
+      ctx.restore();
+      console.error('카드 PNG 내보내기 실패:', error);
+      window.alert(`PNG 내보내기에 실패했습니다.\n${error.message || error}`);
+    }
+  };
+
+  const init = () => {
+    document.getElementById('btnExportFront').onclick = () => downloadCard('front');
+    document.getElementById('btnExportBack').onclick = () => downloadCard('back');
+  };
+
+  return { init };
+})();
+
