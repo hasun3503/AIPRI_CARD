@@ -1800,6 +1800,8 @@
   .aipri-card::after { display: none !important; }
   #frontCard { background: #ffffff !important; }
   .back-card { background: #14205e !important; }
+  #frontCard.sign-mode .card-part:not(#el-starsBox),
+  #frontCard.sign-mode .ribbon-text { display: none !important; }
 
   /* 더 이상 사용하지 않는 기존 CSS-drawn 요소 숨김 */
   .card-holo-bg, .card-holo-sparkles, .back-mesh, .back-wedge,
@@ -1931,12 +1933,13 @@
     <div class="status-pill" id="selectedBadge">선택 요소: 앞면 캐릭터 이미지</div>
 
     <div class="header-actions">
-      <!-- 등급 프리셋 전환 버튼 (2, 3, 4성, SPECIAL) -->
+      <!-- 등급 프리셋 전환 버튼 -->
       <div class="rarity-group" id="rarityGroup">
         <button class="rarity-btn" data-rarity="2">★2</button>
         <button class="rarity-btn" data-rarity="3">★3</button>
         <button class="rarity-btn active" data-rarity="4">★4</button>
         <button class="rarity-btn" data-rarity="SP">SPECIAL</button>
+        <button class="rarity-btn" data-rarity="SIGN">사인</button>
       </div>
 
       <button class="btn" id="btnOpenAuth">👤 로그인 / 내 카드함</button>
@@ -2101,9 +2104,9 @@ const ConfigModule = (() => {
   const MOVABLE_ELEMENTS = new Set(['charImg', 'backChar']);
 
   // 등급별 앞면 파츠 세트 (card_parts/<set>_<part>.png)
-  const RARITY_FRONT_SET = { '2': 'front_black', '3': 'front_pink', '4': 'front_yellow', 'SP': 'front_black' };
+  const RARITY_FRONT_SET = { '2': 'front_black', '3': 'front_pink', '4': 'front_yellow', 'SP': 'front_black', 'SIGN': 'front_yellow' };
   // 등급별 뒷면 배경 (card_parts/back_<variant>.png)
-  const RARITY_BACK_VARIANT = { '2': 'blue', '3': 'blue', '4': 'purple', 'SP': 'purple' };
+  const RARITY_BACK_VARIANT = { '2': 'blue', '3': 'blue', '4': 'purple', 'SP': 'purple', 'SIGN': 'purple' };
   const RIBBON_TEXT_LAYOUT = {
     name: { x: -12, y: 8, width: 104, height: 22, angle: -30, fontSize: 14, minFontSize: 7 },
     coord: { x: 88, y: 355, width: 142, height: 24, angle: -13, curve: -0.03, fontSize: 15, minFontSize: 7 }
@@ -2214,6 +2217,18 @@ const ConfigModule = (() => {
       brandName: 'NEON',
       brandIcon: '🔔',
       song: '홀리 나이트',
+      themeColor: '#FFB800'
+    },
+    'SIGN': {
+      rarity: 'SIGN',
+      starsText: '★★★★',
+      code: 'APR3-001',
+      name: '소라',
+      coord: '애니멀 스타리 네온 푸들 핑크',
+      bp: '1150',
+      brandName: 'ANIMAL',
+      brandIcon: '🐾',
+      song: '스타 비트',
       themeColor: '#FFB800'
     }
   };
@@ -2763,18 +2778,25 @@ const CanvasRenderModule = (() => {
     document.getElementById('selectedBadge').textContent = `선택 요소: ${meta ? meta.label : '없음'}`;
 
     // 드래그 요소 선택 하이라이트 및 좌표 동기화
+    const signMode = state.rarity === 'SIGN';
     Object.keys(ConfigModule.ELEMENTS_META).forEach(key => {
       const el = document.getElementById(`el-${key}`);
       if (!el) return;
       el.classList.toggle('selected-el', state.selectedElement === key);
-      const pos = state.positions[key];
+      const basePos = state.positions[key];
+      const pos = signMode && key === 'starsBox'
+        ? { ...basePos, x: basePos.x - 30, y: basePos.y - 50 }
+        : basePos;
       if (pos) {
         el.style.left = `${pos.x}px`;
         el.style.top = `${pos.y}px`;
         el.style.right = 'auto';
         el.style.bottom = 'auto';
       }
-      const size = state.sizes[key];
+      const baseSize = state.sizes[key];
+      const size = signMode && key === 'starsBox'
+        ? { ...baseSize, width: baseSize.width + 30, height: baseSize.height + 30 }
+        : baseSize;
       if (size) {
         el.style.width = `${size.width}px`;
         el.style.height = `${size.height}px`;
@@ -2794,6 +2816,7 @@ const CanvasRenderModule = (() => {
     // ---------------- 앞면 ----------------
     // 이미지를 "틀(template)"로 두고, 선택한 테마 색(RGB)으로 색만 실시간 치환한다.
     const frontTheme = state.frontTheme;
+    document.getElementById('frontCard').classList.toggle('sign-mode', signMode);
 
     // 일부 등급(★2/★3/SP)은 파츠 조합 대신 "완성된 앞면 이미지" 한 장을 앞면 전체로 사용한다.
     const frontBase = ConfigModule.getFrontBase(state.rarity);
@@ -2817,7 +2840,9 @@ const CanvasRenderModule = (() => {
         'partImg-starsBox': 'stars'
       };
       Object.entries(partFileMap).forEach(([id, suffix]) => {
-        const src = `card_parts/${frontSet}_${suffix}.png`;
+        const src = signMode && id === 'frontFrameImg'
+          ? 'card_parts/front_yellow_sign_frame.png'
+          : `card_parts/${frontSet}_${suffix}.png`;
         const exclude = ConfigModule.RECOLOR_EXCLUDE_PARTS.has(suffix);
         RecolorModule.get(src, frontTheme, { exclude }).then((url) => setImg(id, url));
       });
@@ -3462,7 +3487,17 @@ const ExportModule = (() => {
       ctx.clip();
 
       if (side === 'front') {
-        const frontSources = frontBase
+        const signMode = state.rarity === 'SIGN';
+        const frontSources = signMode
+          ? {
+              frame: { src: 'card_parts/front_yellow_sign_frame.png', recolor: true },
+              stars: {
+                src: `card_parts/${frontSet}_stars.png`,
+                recolor: true,
+                exclude: true
+              }
+            }
+          : frontBase
           ? {
               frame: {
                 src: `card_parts/${frontBase}.png`,
@@ -3504,15 +3539,24 @@ const ExportModule = (() => {
         if (!frontBase) {
           [['nameRibbon', 'nameRibbon'], ['codeBadge', 'codeBadge'], ['bpTriangle', 'bpBox'],
            ['emblem', 'brandBox'], ['coordRibbon', 'coordRibbon'], ['stars', 'starsBox']].forEach(([imageKey, elementKey]) => {
-            const image = frontImages[imageKey], pos = P[elementKey], size = S[elementKey];
+            const image = frontImages[imageKey];
+            const basePos = P[elementKey], baseSize = S[elementKey];
+            const pos = signMode && elementKey === 'starsBox'
+              ? { ...basePos, x: basePos.x - 30, y: basePos.y - 50 }
+              : basePos;
+            const size = signMode && elementKey === 'starsBox'
+              ? { ...baseSize, width: baseSize.width + 50, height: baseSize.height + 30 }
+              : baseSize;
             if (image && pos && size) {
               ctx.drawImage(image, px(pos.x), topY + px(pos.y), px(size.width), px(size.height));
             }
           });
         }
-        if (document.fonts && document.fonts.ready) await document.fonts.ready;
-        drawRibbonText(ctx, state.name, ConfigModule.RIBBON_TEXT_LAYOUT.name);
-        drawRibbonText(ctx, state.coord, ConfigModule.RIBBON_TEXT_LAYOUT.coord);
+        if (!signMode) {
+          if (document.fonts && document.fonts.ready) await document.fonts.ready;
+          drawRibbonText(ctx, state.name, ConfigModule.RIBBON_TEXT_LAYOUT.name);
+          drawRibbonText(ctx, state.coord, ConfigModule.RIBBON_TEXT_LAYOUT.coord);
+        }
       } else if (side === 'back') {
         const backImage = await loadImage(`card_parts/back_${backVar}.png`);
         const backChar = await loadImage(state.backImageSrc);
