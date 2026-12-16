@@ -638,6 +638,24 @@
     margin-bottom: 14px;
   }
 
+  .notice-modal-card {
+    display: flex;
+    flex-direction: column;
+    width: min(760px, 100%);
+    max-width: 760px;
+    max-height: 84vh;
+    overflow: hidden;
+  }
+  .notice-modal-card .modal-header { flex: 0 0 auto; }
+  .notice-frame {
+    width: 100%;
+    height: min(68vh, 640px);
+    min-height: 360px;
+    border: 0;
+    border-radius: 12px;
+    background: #fff;
+  }
+
   .slot-item {
     border: 1px solid var(--ui-border);
     border-radius: 10px;
@@ -1923,6 +1941,7 @@
 
       <button class="btn" id="btnOpenAuth">👤 로그인 / 내 카드함</button>
       <button class="btn btn-pink" id="btnQuickSave">💾 저장하기</button>
+      <button class="btn btn-primary" id="btnOpenNotice" type="button" aria-haspopup="dialog" aria-controls="noticeModal">📢 공지사항</button>
       <button class="btn" id="btnTheme" type="button" aria-label="테마 전환">🌙</button>
       <button class="btn" id="btnFullscreen" type="button" aria-label="전체 화면">⛶</button>
       <button class="btn" id="btnResetAll">↺ 기본 복원</button>
@@ -2035,6 +2054,16 @@
       </div>
       <div id="authModalBody"></div>
     </div>
+  </div>
+
+  <div class="modal-backdrop" id="noticeModal" role="dialog" aria-modal="true" aria-labelledby="noticeModalTitle" aria-hidden="true">
+    <section class="modal-card notice-modal-card">
+      <div class="modal-header">
+        <h3 id="noticeModalTitle" style="font-size:18px; font-weight:900;">📢 공지사항 / 업데이트</h3>
+        <button class="btn" id="btnCloseNotice" type="button" aria-label="공지사항 닫기">✕</button>
+      </div>
+      <iframe class="notice-frame" src="notice.html" title="공지사항 내용"></iframe>
+    </section>
   </div>
 
   <!-- 숨겨진 파일 업로더 -->
@@ -3278,6 +3307,25 @@ const InteractionModule = (() => {
       modal.classList.add('open');
     };
     document.getElementById('btnCloseModal').onclick = () => modal.classList.remove('open');
+
+    const noticeModal = document.getElementById('noticeModal');
+    const closeNotice = () => {
+      noticeModal.classList.remove('open');
+      noticeModal.setAttribute('aria-hidden', 'true');
+      document.getElementById('btnOpenNotice').focus();
+    };
+    document.getElementById('btnOpenNotice').onclick = () => {
+      noticeModal.classList.add('open');
+      noticeModal.setAttribute('aria-hidden', 'false');
+      document.getElementById('btnCloseNotice').focus();
+    };
+    document.getElementById('btnCloseNotice').onclick = closeNotice;
+    noticeModal.addEventListener('click', (event) => {
+      if (event.target === noticeModal) closeNotice();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && noticeModal.classList.contains('open')) closeNotice();
+    });
   };
 
   return { initDragAndDrop, bindUIEvents, loadSlot, overwriteSlot, removeSlot };

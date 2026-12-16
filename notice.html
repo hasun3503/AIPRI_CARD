@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>공지사항 / 업데이트</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      color: #23354d;
+      background: #fff;
+      font-family: Gulim, "굴림", sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.75;
+    }
+    h1 { margin: 0 0 8px; color: #17588c; font-size: 24px; font-weight: 900; }
+    .intro { margin: 0 0 22px; color: #5b6d82; }
+    .update {
+      margin: 0 0 16px;
+      padding: 16px 18px;
+      border: 1px solid #d5e6f4;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f3fbff, #fff6fb);
+    }
+    .update h2 { margin: 0; color: #263d5a; font-size: 18px; font-weight: 900; }
+    .update time { color: #6b7f95; font-size: 13px; }
+    .update ul { margin: 10px 0 0; padding-left: 22px; }
+    .update li + li { margin-top: 4px; }
+    @media (max-width: 520px) {
+      body { padding: 16px; font-size: 14px; }
+      h1 { font-size: 21px; }
+      .update { padding: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>업데이트 안내</h1>
+    <p class="intro">아래 항목을 수정해 버전명과 업데이트 내용을 알려주세요.</p>
+
+    <article class="update">
+      <h2>버전 1.0.0</h2>
+      <time datetime="2026-12-17">2026-12-17</time>
+      <ul>
+        <li>여기에 업데이트 내용을 작성하세요.</li>
+      </ul>
+    </article>
+  </main>
+</body>
+</html>
