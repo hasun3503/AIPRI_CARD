@@ -99,6 +99,7 @@
 
           <div class="ribbon-text" id="frontNameRibbonText" aria-hidden="true"></div>
           <div class="ribbon-text ribbon-text-curved" id="frontCoordRibbonText" aria-hidden="true"></div>
+          <div class="bp-number-text" id="bpNumberText" aria-hidden="true"></div>
 
         </div>
       </div>
@@ -109,6 +110,8 @@
         <div class="aipri-card back-card" id="backCard">
           <!-- 뒷면 배경 파츠 (파랑/보라 2종) -->
           <img class="back-bg-img" id="backBgImg" src="card_parts/back_blue.png" alt="">
+          <img class="back-song-image" id="backSongImage" alt="" hidden>
+          <img class="back-song-overlay" id="backSongOverlay" alt="">
 
           <div contenteditable="true" aria-label="뒷면 상단 문구" style="position:absolute; z-index:20; left:2%; top:2%; width:96%; height:9%; display:flex; align-items:center; justify-content:left; color:#fff; font:900 14px 'Jua',sans-serif; white-space:nowrap; overflow:hidden; outline:none;"></div>
           <div contenteditable="true" aria-label="뒷면 이름" style="position:absolute; z-index:20; left:66%; top:13%; width:32%; height:7%; display:flex; align-items:center; justify-content:center; color:#fff; font:900 13px 'Jua',sans-serif; white-space:nowrap; overflow:hidden; outline:none;"></div>
@@ -168,6 +171,7 @@
   <!-- 숨겨진 파일 업로더 -->
   <input type="file" id="fileInputFront" accept="image/png, image/jpeg, image/webp" style="display:none;">
   <input type="file" id="fileInputBack" accept="image/png, image/jpeg, image/webp" style="display:none;">
+  <input type="file" id="fileInputSong" accept="image/png, image/jpeg, image/webp" style="display:none;">
 
   <script src="scripts/cards/rarities.js"></script>
   <script src="scripts/core/config.js"></script>

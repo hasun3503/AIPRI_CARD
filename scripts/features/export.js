@@ -6,6 +6,13 @@
 const ExportModule = (() => {
   const K = 800 / 280;          // 카드 좌표(280x408) → 파츠 원본 좌표(800x1166) 배율
   const CW = 800, CH = 1166;    // 출력 카드 1장 크기
+  const SONG_IMAGE_WINDOW = {
+    x: 1128 / 1664,
+    y: 824 / 2426,
+    width: (1613 - 1128) / 1664,
+    height: (1313 - 824) / 2426,
+    radius: 3
+  };
 
   const loadImage = (src) => new Promise((resolve, reject) => {
     if (!src) { resolve(null); return; }
@@ -31,6 +38,18 @@ const ExportModule = (() => {
     ctx.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
   };
 
+  const drawCover = (ctx, im, x, y, w, h, radius) => {
+    if (!im || !im.width) return;
+    const r = Math.max(w / im.width, h / im.height);
+    const dw = im.width * r, dh = im.height * r;
+    ctx.save();
+    ctx.beginPath();
+    roundRect(ctx, x, y, w, h, radius);
+    ctx.clip();
+    ctx.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+    ctx.restore();
+  };
+
   const drawRibbonText = (ctx, text, layout) => {
     const value = String(text || '').trim();
     if (!value) return;
@@ -51,7 +70,11 @@ const ExportModule = (() => {
     }
 
     ctx.save();
-    ctx.translate(layout.x + layout.width / 2, layout.y + layout.height / 2);
+    ctx.scale(K, K);
+    ctx.translate(
+      layout.x + layout.width / 2,
+      layout.y + layout.height / 2
+    );
     ctx.rotate(layout.angle * Math.PI / 180);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -84,6 +107,83 @@ const ExportModule = (() => {
       ctx.fillText(value, 0, 0, layout.width);
     }
     ctx.restore();
+  };
+
+  const drawBpNumber = (ctx, value, position, size) => {
+    const text = String(value || '').trim();
+    if (!text) return;
+    const scale = (coordinate) => coordinate * K;
+
+    const box = {
+      x: position.x + size.width * 0.30,
+      y: position.y + size.height * 0.31,
+      width: size.width * 0.65,
+      height: size.height * 0.31
+    };
+    let fontSize = Math.min(22, size.width * 0.2);
+    ctx.save();
+    ctx.font = `900 ${scale(fontSize)}px 'Black Han Sans', sans-serif`;
+    while (ctx.measureText(text).width > scale(box.width) && fontSize > 8) {
+      fontSize = Math.max(8, fontSize - 0.5);
+      ctx.font = `900 ${scale(fontSize)}px 'Black Han Sans', sans-serif`;
+    }
+
+    const x = scale(box.x + box.width / 2);
+    const y = scale(box.y + box.height / 2);
+    const gradient = ctx.createLinearGradient(scale(box.x), y, scale(box.x + box.width), y);
+    gradient.addColorStop(0, '#1fbb51');
+    gradient.addColorStop(0.33, '#b47500');
+    gradient.addColorStop(0.66, '#006286');
+    gradient.addColorStop(1, '#2d00b4');
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = 'rgba(80, 20, 90, .45)';
+    ctx.shadowBlur = scale(2);
+    ctx.shadowOffsetY = scale(1);
+    ctx.lineWidth = scale(3);
+    ctx.strokeStyle = gradient;
+    ctx.strokeText(text, x, y, scale(box.width));
+    ctx.lineWidth = scale(1);
+    ctx.strokeStyle = '#fff';
+    ctx.strokeText(text, x, y, scale(box.width));
+    ctx.fillStyle = '#fff';
+    ctx.fillText(text, x, y, scale(box.width));
+    ctx.restore();
+  };
+
+  const drawBackEditableText = (ctx) => {
+    const card = document.getElementById('backCard');
+    const cardRect = card.getBoundingClientRect();
+    const scaleX = CW / cardRect.width;
+    const scaleY = CH / cardRect.height;
+
+    card.querySelectorAll('[contenteditable="true"]').forEach((element) => {
+      const text = element.innerText.trim();
+      if (!text) return;
+
+      const rect = element.getBoundingClientRect();
+      const style = window.getComputedStyle(element);
+      const left = (rect.left - cardRect.left) * scaleX;
+      const width = rect.width * scaleX;
+      const align = style.justifyContent === 'center'
+        ? 'center'
+        : style.justifyContent === 'flex-end' || style.justifyContent === 'right'
+          ? 'right'
+          : 'left';
+
+      ctx.save();
+      ctx.font = `${style.fontWeight} ${parseFloat(style.fontSize) * scaleY}px ${style.fontFamily}`;
+      ctx.fillStyle = style.color;
+      ctx.textAlign = align;
+      ctx.textBaseline = 'middle';
+
+      const x = align === 'center' ? left + width / 2 : align === 'right' ? left + width : left;
+      const y = (rect.top - cardRect.top + rect.height / 2) * scaleY;
+      ctx.fillText(text, x, y, width);
+      ctx.restore();
+    });
   };
 
   const loadThemedImage = async (src, theme, options) => {
@@ -184,7 +284,7 @@ const ExportModule = (() => {
             const image = frontImages[imageKey];
             const basePos = P[elementKey], baseSize = S[elementKey];
             const pos = signMode && elementKey === 'starsBox'
-              ? { ...basePos, x: basePos.x - 30, y: basePos.y - 50 }
+              ? { ...basePos, x: basePos.x - 42, y: basePos.y - 50 }
               : basePos;
             const size = signMode && elementKey === 'starsBox'
               ? { ...baseSize, width: baseSize.width + 50, height: baseSize.height + 30 }
@@ -199,13 +299,40 @@ const ExportModule = (() => {
           drawRibbonText(ctx, state.name, ConfigModule.RIBBON_TEXT_LAYOUT.name);
           drawRibbonText(ctx, state.coord, ConfigModule.RIBBON_TEXT_LAYOUT.coord);
         }
+        if (!signMode) {
+          drawBpNumber(
+            ctx,
+            state.bp,
+            P.bpBox || ConfigModule.ELEMENTS_META.bpBox.defaultPos,
+            S.bpBox || ConfigModule.ELEMENTS_META.bpBox.defaultSize
+          );
+        }
       } else if (side === 'back') {
         const backImage = await loadImage(`card_parts/back_${backVar}.png`);
         const backChar = await loadImage(state.backImageSrc);
+        const backSongImage = await loadImage(state.backSongImageSrc);
+        const songOverlaySrc = ['2', '3'].includes(state.rarity)
+          ? 'card_parts/2,3star_back_song.png'
+          : 'card_parts/4star_back_song.png';
+        const backSongOverlay = await loadImage(songOverlaySrc);
         ctx.drawImage(backImage, 0, topY, CW, CH);
+        if (backSongImage) {
+          drawCover(
+            ctx,
+            backSongImage,
+            CW * SONG_IMAGE_WINDOW.x,
+            CH * SONG_IMAGE_WINDOW.y,
+            CW * SONG_IMAGE_WINDOW.width,
+            CH * SONG_IMAGE_WINDOW.height,
+            SONG_IMAGE_WINDOW.radius
+          );
+        }
         if (backChar) {
           drawContain(ctx, backChar, px(P.backChar.x), topY + px(P.backChar.y), px(S.backChar.width), px(S.backChar.height));
         }
+        ctx.drawImage(backSongOverlay, 0, topY, CW, CH);
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+        drawBackEditableText(ctx);
       } else {
         throw new Error(`알 수 없는 카드 면: ${side}`);
       }

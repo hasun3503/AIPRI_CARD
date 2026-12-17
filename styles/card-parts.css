@@ -13,7 +13,8 @@
   #frontCard { background: #ffffff !important; }
   .back-card { background: #14205e !important; }
   #frontCard.sign-mode .card-part:not(#el-starsBox),
-  #frontCard.sign-mode .ribbon-text { display: none !important; }
+  #frontCard.sign-mode .ribbon-text,
+  #frontCard.sign-mode .bp-number-text { display: none !important; }
 
   /* 더 이상 사용하지 않는 기존 CSS-drawn 요소 숨김 */
   .card-holo-bg, .card-holo-sparkles, .back-mesh, .back-wedge,
@@ -38,6 +39,27 @@
      - 선택(selected-el: z-index 30)되어도 고정 이미지 뒤로 밀리지 않도록 !important 로 고정 */
   .card-frame-img { z-index: 5 !important; }
   .back-bg-img { z-index: 1 !important; }
+  .back-song-image {
+    position: absolute;
+    z-index: 3;
+    left: 67.7%;
+    top: 34%;
+    width: 29.1%;
+    height: 20.2%;
+    border-radius: 1px;
+    object-fit: cover;
+    pointer-events: none;
+  }
+  .back-song-image[hidden] { display: none; }
+  .back-song-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 7;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    pointer-events: none;
+  }
   .draggable-el.card-part { z-index: 8 !important; }
   .draggable-el.back-part { z-index: 6 !important; }
   .draggable-el.char-image-layer { z-index: 2 !important; }
@@ -109,6 +131,25 @@
     white-space: nowrap;
     text-shadow: 0 1px 2px rgba(0, 0, 0, .75), 0 0 2px rgba(0, 0, 0, .45);
     transform-origin: center center;
+    pointer-events: none;
+  }
+
+  .bp-number-text {
+    position: absolute;
+    z-index: 16;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    color: #fff;
+    font-family: 'Black Han Sans', sans-serif;
+    font-weight: 900;
+    line-height: 1;
+    white-space: nowrap;
+    -webkit-text-stroke: .7px #fff;
+    text-shadow:
+      -2px 0 #adcb1a, 2px 0 #21ca72, 0 -2px #e34005, 0 2px #cd2fed,
+      -1px -1px #a2e937, 1px -1px #ced818, -1px 1px #ef1e1e, 1px 1px #2d00b4;
     pointer-events: none;
   }
 

@@ -207,6 +207,7 @@ const InteractionModule = (() => {
     };
     bindImageInput('fileInputFront', 'frontImageSrc');
     bindImageInput('fileInputBack', 'backImageSrc');
+    bindImageInput('fileInputSong', 'backSongImageSrc');
 
     const themeButton = document.getElementById('btnTheme');
     const applyTheme = (theme) => {
