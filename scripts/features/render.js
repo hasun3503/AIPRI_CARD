@@ -76,6 +76,26 @@ const CanvasRenderModule = (() => {
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderText);
   };
 
+  const setBpNumber = (element, value, position, size) => {
+    const text = String(value || '').trim();
+    element.textContent = text;
+    element.style.left = `${position.x + size.width * 0.30}px`;
+    element.style.top = `${position.y + size.height * 0.31}px`;
+    element.style.width = `${size.width * 0.65}px`;
+    element.style.height = `${size.height * 0.31}px`;
+
+    const renderText = () => {
+      let fontSize = Math.min(22, size.width * 0.2);
+      element.style.fontSize = `${fontSize}px`;
+      while (element.scrollWidth > element.clientWidth && fontSize > 8) {
+        fontSize = Math.max(8, fontSize - 0.5);
+        element.style.fontSize = `${fontSize}px`;
+      }
+    };
+    renderText();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderText);
+  };
+
   const renderCard = (state) => {
     applyElementColors(state);
     renderToken += 1;
@@ -129,6 +149,12 @@ const CanvasRenderModule = (() => {
     document.getElementById('el-backChar').classList.toggle('has-image', Boolean(state.backImageSrc));
     setRibbonText(document.getElementById('frontNameRibbonText'), state.name, ConfigModule.RIBBON_TEXT_LAYOUT.name);
     setRibbonText(document.getElementById('frontCoordRibbonText'), state.coord, ConfigModule.RIBBON_TEXT_LAYOUT.coord);
+    setBpNumber(
+      document.getElementById('bpNumberText'),
+      state.bp,
+      state.positions.bpBox || ConfigModule.ELEMENTS_META.bpBox.defaultPos,
+      state.sizes.bpBox || ConfigModule.ELEMENTS_META.bpBox.defaultSize
+    );
 
     // ---------------- 앞면 ----------------
     // 이미지를 "틀(template)"로 두고, 선택한 테마 색(RGB)으로 색만 실시간 치환한다.
@@ -222,14 +248,24 @@ const CanvasRenderModule = (() => {
           <label class="control-label">아래 리본
             <input id="ribbonCoordInput" class="input-sm" data-live-input maxlength="32" placeholder="코디 이름" aria-label="아래 리본 문구">
           </label>
+          <label class="control-label">앞면 POWER 숫자
+            <input id="ribbonBpInput" class="input-sm" data-live-input inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="예: 5000" aria-label="앞면 POWER 숫자">
+          </label>
         </div>
       `;
       const nameInput = drawer.querySelector('#ribbonNameInput');
       const coordInput = drawer.querySelector('#ribbonCoordInput');
+      const bpInput = drawer.querySelector('#ribbonBpInput');
       nameInput.value = state.name || '';
       coordInput.value = state.coord || '';
+      bpInput.value = state.bp || '';
       nameInput.addEventListener('input', () => StateModule.setState({ name: nameInput.value }));
       coordInput.addEventListener('input', () => StateModule.setState({ coord: coordInput.value }));
+      bpInput.addEventListener('input', () => {
+        const numericValue = bpInput.value.replace(/\D/g, '');
+        if (bpInput.value !== numericValue) bpInput.value = numericValue;
+        StateModule.setState({ bp: numericValue });
+      });
     } else if (tab === 'color') {
       const frontVal = state.frontTheme || '';
       const effFront = frontVal || '#F04E8A';
