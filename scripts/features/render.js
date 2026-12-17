@@ -197,10 +197,13 @@ const CanvasRenderModule = (() => {
     // ---------------- 뒷면 ----------------
     const backSrc = `card_parts/back_${ConfigModule.getBackVariant(state.rarity)}.png`;
     setImg('backBgImg', backSrc);
-    const songOverlaySrc = ['2', '3'].includes(state.rarity)
-      ? 'card_parts/2,3star_back_song.png'
-      : 'card_parts/4star_back_song.png';
-    setImg('backSongOverlay', songOverlaySrc);
+    const backFrontSrc = ['2', '3'].includes(state.rarity)
+      ? 'card_parts/back_front_2,3star.png'
+      : 'card_parts/back_front_star4.png';
+    const backTheme = state.colorLink ? state.frontTheme : state.backTheme;
+    RecolorModule.get(backFrontSrc, backTheme).then((url) => setImg('backFrontOverlay', url));
+    RecolorModule.get('card_parts/back_logo_2,3,4star.png', backTheme)
+      .then((url) => setImg('backLogoOverlay', url));
 
     // 등급 버튼 활성화 표시
     document.querySelectorAll('.rarity-btn').forEach(btn => {
@@ -276,7 +279,9 @@ const CanvasRenderModule = (() => {
       });
     } else if (tab === 'color') {
       const frontVal = state.frontTheme || '';
+      const backVal = state.backTheme || '';
       const effFront = frontVal || '#F04E8A';
+      const effBack = (state.colorLink ? frontVal : backVal) || '#F04E8A';
       const frontRow = `
         <div class="theme-row">
           <span class="theme-label">앞면 배경</span>
@@ -286,13 +291,28 @@ const CanvasRenderModule = (() => {
             onchange="StateModule.setTheme('front', this.value.trim())">
           <button class="btn" onclick="StateModule.setTheme('front', '')">자동(원본)</button>
         </div>`;
+      const backRow = `
+        <div class="theme-row">
+          <span class="theme-label">뒷면 파츠</span>
+          <input type="color" value="${effBack}" style="width:40px; height:30px; border:none; cursor:pointer;"
+            onchange="StateModule.setTheme('back', this.value)">
+          <input class="input-sm hex-input" value="${backVal.toUpperCase()}" placeholder="AUTO"
+            onchange="StateModule.setTheme('back', this.value.trim())">
+          <button class="btn" onclick="StateModule.setTheme('back', '')">자동(원본)</button>
+        </div>`;
       drawer.innerHTML = `
         <div class="drawer-info">
-          <h4>앞면 배경 컬러 (RGB 값으로 변경)</h4>
-          <p>앞면 배경만 바뀝니다. POWER, 뒷면 배경, 별, SPECIAL 글자는 원본 색을 유지해요.</p>
+          <h4>앞면 · 뒷면 파츠 색상</h4>
+          <p>뒷면 색상은 새 프레임과 로고에 적용됩니다. 자동(원본)을 누르면 원래 색으로 돌아옵니다.</p>
         </div>
         <div class="drawer-controls">
           ${frontRow}
+          ${backRow}
+          <label class="control-label" style="display:inline-flex; align-items:center; gap:6px; margin-top:8px;">
+            <input type="checkbox" ${state.colorLink ? 'checked' : ''}
+              onchange="StateModule.setColorLink(this.checked)">
+            앞면과 뒷면 색상 함께 변경
+          </label>
         </div>
       `;
     } else if (tab === 'baseColor') {

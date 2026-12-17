@@ -311,10 +311,12 @@ const ExportModule = (() => {
         const backImage = await loadImage(`card_parts/back_${backVar}.png`);
         const backChar = await loadImage(state.backImageSrc);
         const backSongImage = await loadImage(state.backSongImageSrc);
-        const songOverlaySrc = ['2', '3'].includes(state.rarity)
-          ? 'card_parts/2,3star_back_song.png'
-          : 'card_parts/4star_back_song.png';
-        const backSongOverlay = await loadImage(songOverlaySrc);
+        const backFrontSrc = ['2', '3'].includes(state.rarity)
+          ? 'card_parts/back_front_2,3star.png'
+          : 'card_parts/back_front_star4.png';
+        const backTheme = state.colorLink ? state.frontTheme : state.backTheme;
+        const backFrontOverlay = await loadThemedImage(backFrontSrc, backTheme);
+        const backLogoOverlay = await loadThemedImage('card_parts/back_logo_2,3,4star.png', backTheme);
         ctx.drawImage(backImage, 0, topY, CW, CH);
         if (backSongImage) {
           drawCover(
@@ -330,7 +332,8 @@ const ExportModule = (() => {
         if (backChar) {
           drawContain(ctx, backChar, px(P.backChar.x), topY + px(P.backChar.y), px(S.backChar.width), px(S.backChar.height));
         }
-        ctx.drawImage(backSongOverlay, 0, topY, CW, CH);
+        ctx.drawImage(backFrontOverlay, 0, topY, CW, CH);
+        ctx.drawImage(backLogoOverlay, 0, topY, CW, CH);
         if (document.fonts && document.fonts.ready) await document.fonts.ready;
         drawBackEditableText(ctx);
       } else {
