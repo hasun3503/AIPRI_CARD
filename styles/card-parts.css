@@ -13,7 +13,8 @@
   #frontCard { background: #ffffff !important; }
   .back-card { background: #14205e !important; }
   #frontCard.sign-mode .card-part:not(#el-starsBox),
-  #frontCard.sign-mode .ribbon-text { display: none !important; }
+  #frontCard.sign-mode .ribbon-text,
+  #frontCard.sign-mode .bp-number-text { display: none !important; }
 
   /* 더 이상 사용하지 않는 기존 CSS-drawn 요소 숨김 */
   .card-holo-bg, .card-holo-sparkles, .back-mesh, .back-wedge,

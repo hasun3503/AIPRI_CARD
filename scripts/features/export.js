@@ -284,7 +284,7 @@ const ExportModule = (() => {
             const image = frontImages[imageKey];
             const basePos = P[elementKey], baseSize = S[elementKey];
             const pos = signMode && elementKey === 'starsBox'
-              ? { ...basePos, x: basePos.x - 30, y: basePos.y - 50 }
+              ? { ...basePos, x: basePos.x - 42, y: basePos.y - 50 }
               : basePos;
             const size = signMode && elementKey === 'starsBox'
               ? { ...baseSize, width: baseSize.width + 50, height: baseSize.height + 30 }
@@ -299,12 +299,14 @@ const ExportModule = (() => {
           drawRibbonText(ctx, state.name, ConfigModule.RIBBON_TEXT_LAYOUT.name);
           drawRibbonText(ctx, state.coord, ConfigModule.RIBBON_TEXT_LAYOUT.coord);
         }
-        drawBpNumber(
-          ctx,
-          state.bp,
-          P.bpBox || ConfigModule.ELEMENTS_META.bpBox.defaultPos,
-          S.bpBox || ConfigModule.ELEMENTS_META.bpBox.defaultSize
-        );
+        if (!signMode) {
+          drawBpNumber(
+            ctx,
+            state.bp,
+            P.bpBox || ConfigModule.ELEMENTS_META.bpBox.defaultPos,
+            S.bpBox || ConfigModule.ELEMENTS_META.bpBox.defaultSize
+          );
+        }
       } else if (side === 'back') {
         const backImage = await loadImage(`card_parts/back_${backVar}.png`);
         const backChar = await loadImage(state.backImageSrc);

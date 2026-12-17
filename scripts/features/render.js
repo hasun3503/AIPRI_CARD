@@ -122,7 +122,7 @@ const CanvasRenderModule = (() => {
       el.classList.toggle('selected-el', state.selectedElement === key);
       const basePos = state.positions[key];
       const pos = signMode && key === 'starsBox'
-        ? { ...basePos, x: basePos.x - 30, y: basePos.y - 50 }
+        ? { ...basePos, x: basePos.x - 25, y: basePos.y - 50 }
         : basePos;
       if (pos) {
         el.style.left = `${pos.x}px`;
@@ -143,11 +143,8 @@ const CanvasRenderModule = (() => {
 
     const frontImage = document.getElementById('previewCharImg');
     const backImage = document.getElementById('backCharImg');
-    const backSongImage = document.getElementById('backSongImage');
     frontImage.src = state.frontImageSrc || '';
     backImage.src = state.backImageSrc || '';
-    backSongImage.src = state.backSongImageSrc || '';
-    backSongImage.hidden = !state.backSongImageSrc;
     document.getElementById('el-charImg').classList.toggle('has-image', Boolean(state.frontImageSrc));
     document.getElementById('el-backChar').classList.toggle('has-image', Boolean(state.backImageSrc));
     setRibbonText(document.getElementById('frontNameRibbonText'), state.name, ConfigModule.RIBBON_TEXT_LAYOUT.name);
@@ -197,10 +194,6 @@ const CanvasRenderModule = (() => {
     // ---------------- 뒷면 ----------------
     const backSrc = `card_parts/back_${ConfigModule.getBackVariant(state.rarity)}.png`;
     setImg('backBgImg', backSrc);
-    const songOverlaySrc = ['2', '3'].includes(state.rarity)
-      ? 'card_parts/2,3star_back_song.png'
-      : 'card_parts/4star_back_song.png';
-    setImg('backSongOverlay', songOverlaySrc);
 
     // 등급 버튼 활성화 표시
     document.querySelectorAll('.rarity-btn').forEach(btn => {
@@ -218,13 +211,12 @@ const CanvasRenderModule = (() => {
     if (tab === 'upload') {
       drawer.innerHTML = `
         <div class="drawer-info">
-          <h4>사진 넣기</h4>
-          <p>앞면·뒷면 캐릭터와 뒷면 SONG 영역에 이미지를 넣을 수 있어요.</p>
+          <h4>캐릭터 사진 넣기</h4>
+          <p>앞면과 뒷면 사진을 따로 넣을 수 있어요. 투명 배경 PNG가 가장 잘 어울려요.</p>
         </div>
         <div class="drawer-controls">
           <button class="btn btn-primary" onclick="document.getElementById('fileInputFront').click()">📁 앞면 사진 선택</button>
           <button class="btn" onclick="document.getElementById('fileInputBack').click()">📁 뒷면 사진 선택</button>
-          <button class="btn" onclick="document.getElementById('fileInputSong').click()">🎵 뒷면 SONG 이미지 선택</button>
         </div>
       `;
     } else if (tab === 'select') {
