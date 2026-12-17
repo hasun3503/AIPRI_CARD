@@ -32,7 +32,8 @@ const CardTypeModule = (() => {
       tol: 180,
       ...powerProtection,
       preserveColorRegions: [
-        { bounds: [510, 1005, 814, 1166], background: [240, 160, 0], distance: 45 },
+        { bounds: [510, 905, 784, 1156], background: [240, 160, 0], distance: 45 },
+        { bounds: [510, 945, 789, 1046], background: [240, 160, 0], distance: 45 }
         //{ bounds: [0, 1000, 185, 1186], background: [240, 160, 0], distance: 45 }
       ]
     }
