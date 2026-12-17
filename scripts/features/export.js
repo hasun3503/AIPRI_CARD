@@ -134,6 +134,39 @@ const ExportModule = (() => {
     ctx.restore();
   };
 
+  const drawBackEditableText = (ctx) => {
+    const card = document.getElementById('backCard');
+    const cardRect = card.getBoundingClientRect();
+    const scaleX = CW / cardRect.width;
+    const scaleY = CH / cardRect.height;
+
+    card.querySelectorAll('[contenteditable="true"]').forEach((element) => {
+      const text = element.innerText.trim();
+      if (!text) return;
+
+      const rect = element.getBoundingClientRect();
+      const style = window.getComputedStyle(element);
+      const left = (rect.left - cardRect.left) * scaleX;
+      const width = rect.width * scaleX;
+      const align = style.justifyContent === 'center'
+        ? 'center'
+        : style.justifyContent === 'flex-end' || style.justifyContent === 'right'
+          ? 'right'
+          : 'left';
+
+      ctx.save();
+      ctx.font = `${style.fontWeight} ${parseFloat(style.fontSize) * scaleY}px ${style.fontFamily}`;
+      ctx.fillStyle = style.color;
+      ctx.textAlign = align;
+      ctx.textBaseline = 'middle';
+
+      const x = align === 'center' ? left + width / 2 : align === 'right' ? left + width : left;
+      const y = (rect.top - cardRect.top + rect.height / 2) * scaleY;
+      ctx.fillText(text, x, y, width);
+      ctx.restore();
+    });
+  };
+
   const loadThemedImage = async (src, theme, options) => {
     const recoloredSrc = await RecolorModule.get(src, theme, options);
     return loadImage(recoloredSrc);
@@ -260,6 +293,8 @@ const ExportModule = (() => {
         if (backChar) {
           drawContain(ctx, backChar, px(P.backChar.x), topY + px(P.backChar.y), px(S.backChar.width), px(S.backChar.height));
         }
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+        drawBackEditableText(ctx);
       } else {
         throw new Error(`알 수 없는 카드 면: ${side}`);
       }
