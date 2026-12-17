@@ -36,6 +36,7 @@ const StateModule = (() => {
       song: p.song,
       frontImageSrc: '',
       backImageSrc: '',
+      backSongImageSrc: '',
       elementColors,
       positions,
       sizes

@@ -6,6 +6,13 @@
 const ExportModule = (() => {
   const K = 800 / 280;          // 카드 좌표(280x408) → 파츠 원본 좌표(800x1166) 배율
   const CW = 800, CH = 1166;    // 출력 카드 1장 크기
+  const SONG_IMAGE_WINDOW = {
+    x: 1128 / 1664,
+    y: 824 / 2426,
+    width: (1613 - 1128) / 1664,
+    height: (1313 - 824) / 2426,
+    radius: 3
+  };
 
   const loadImage = (src) => new Promise((resolve, reject) => {
     if (!src) { resolve(null); return; }
@@ -29,6 +36,18 @@ const ExportModule = (() => {
     const r = Math.min(w / im.width, h / im.height);
     const dw = im.width * r, dh = im.height * r;
     ctx.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  };
+
+  const drawCover = (ctx, im, x, y, w, h, radius) => {
+    if (!im || !im.width) return;
+    const r = Math.max(w / im.width, h / im.height);
+    const dw = im.width * r, dh = im.height * r;
+    ctx.save();
+    ctx.beginPath();
+    roundRect(ctx, x, y, w, h, radius);
+    ctx.clip();
+    ctx.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+    ctx.restore();
   };
 
   const drawRibbonText = (ctx, text, layout) => {
@@ -289,10 +308,27 @@ const ExportModule = (() => {
       } else if (side === 'back') {
         const backImage = await loadImage(`card_parts/back_${backVar}.png`);
         const backChar = await loadImage(state.backImageSrc);
+        const backSongImage = await loadImage(state.backSongImageSrc);
+        const songOverlaySrc = ['2', '3'].includes(state.rarity)
+          ? 'card_parts/2,3star_back_song.png'
+          : 'card_parts/4star_back_song.png';
+        const backSongOverlay = await loadImage(songOverlaySrc);
         ctx.drawImage(backImage, 0, topY, CW, CH);
+        if (backSongImage) {
+          drawCover(
+            ctx,
+            backSongImage,
+            CW * SONG_IMAGE_WINDOW.x,
+            CH * SONG_IMAGE_WINDOW.y,
+            CW * SONG_IMAGE_WINDOW.width,
+            CH * SONG_IMAGE_WINDOW.height,
+            SONG_IMAGE_WINDOW.radius
+          );
+        }
         if (backChar) {
           drawContain(ctx, backChar, px(P.backChar.x), topY + px(P.backChar.y), px(S.backChar.width), px(S.backChar.height));
         }
+        ctx.drawImage(backSongOverlay, 0, topY, CW, CH);
         if (document.fonts && document.fonts.ready) await document.fonts.ready;
         drawBackEditableText(ctx);
       } else {
