@@ -60,7 +60,11 @@
     object-fit: fill;
     pointer-events: none;
   }
-  .back-front-overlay { z-index: 4; }
+  .back-front-overlay {
+  top: -1px;
+  height: calc(100% + 2px);
+  /* 나머지 속성은 그대로 */
+}
   .back-logo-overlay { z-index: 7; }
   .draggable-el.card-part { z-index: 8 !important; }
   .draggable-el.back-part { z-index: 6 !important; }
