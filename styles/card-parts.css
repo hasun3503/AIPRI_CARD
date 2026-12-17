@@ -51,15 +51,17 @@
     pointer-events: none;
   }
   .back-song-image[hidden] { display: none; }
-  .back-song-overlay {
+  .back-front-overlay,
+  .back-logo-overlay {
     position: absolute;
     inset: 0;
-    z-index: 7;
     width: 100%;
     height: 100%;
     object-fit: fill;
     pointer-events: none;
   }
+  .back-front-overlay { z-index: 4; }
+  .back-logo-overlay { z-index: 7; }
   .draggable-el.card-part { z-index: 8 !important; }
   .draggable-el.back-part { z-index: 6 !important; }
   .draggable-el.char-image-layer { z-index: 2 !important; }

@@ -57,14 +57,26 @@ const StateModule = (() => {
 
   // 앞면 배경의 테마 색을 지정한다.
   const setTheme = (side, hex) => {
-    if (side !== 'front') return;
+    if (side !== 'front' && side !== 'back') return;
     let value = String(hex || '').trim().replace(/^#/, '');
     if (value.length === 3 && /^[0-9a-f]{3}$/i.test(value)) value = value.split('').map((c) => c + c).join('');
     if (value && !/^[0-9a-f]{6}$/i.test(value)) {
       window.alert('색상 코드는 #RGB 또는 #RRGGBB 형식으로 입력해 주세요.');
       return;
     }
-    setState({ frontTheme: value ? `#${value.toUpperCase()}` : '' });
+    const theme = value ? `#${value.toUpperCase()}` : '';
+    if (state.colorLink) {
+      setState({ frontTheme: theme, backTheme: theme });
+    } else {
+      setState(side === 'front' ? { frontTheme: theme } : { backTheme: theme });
+    }
+  };
+
+  const setColorLink = (enabled) => {
+    const colorLink = Boolean(enabled);
+    setState(colorLink
+      ? { colorLink, backTheme: state.frontTheme }
+      : { colorLink });
   };
 
   const updatePosition = (elKey, x, y) => {
@@ -113,6 +125,6 @@ const StateModule = (() => {
     notify();
   };
 
-  return { subscribe, getState, setState, setTheme, updatePosition, updateElementSize, updateElementColor, resetPositions, applyRarityPreset, resetAll };
+  return { subscribe, getState, setState, setTheme, setColorLink, updatePosition, updateElementSize, updateElementColor, resetPositions, applyRarityPreset, resetAll };
 })();
 
