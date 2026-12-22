@@ -2,7 +2,7 @@
  * Rarity-specific front/back assets, recolor protection, and starter presets.
  */
 const CardTypeModule = (() => {
-  const powerProtection = {
+  const powerProtectionSpecial = {
     protectedRects: [[580, 790, 730, 832], [660, 922, 720, 962]],
     protectedLines: [
       [510, 795, 798, 824, 8],
@@ -10,10 +10,18 @@ const CardTypeModule = (() => {
       [710, 1000, 510, 795, 8]
     ]
   };
+  const pinkPowerProtection = {
+    protectedRects: [[530, 770, 675, 815], [612, 918, 681, 968]],
+    protectedLines: [
+      [456, 778, 730, 833, 10],
+      [730, 833, 664, 1008, 10],
+      [664, 1008, 456, 778, 10]
+    ]
+  };
   const frontBaseRecolorOptions = {
     front_2star: {
       tol: 180,
-      ...powerProtection,
+      ...pinkPowerProtection,
       protectedPolygons: [
         [[635, 1062], [629, 1077], [600, 1067], [692, 1091], [663, 1122], [632, 1117], [619, 1153], [605, 1124], [570, 1130], [589, 1104]],
         [[656, 1039], [687, 1064], [729, 1052], [718, 1084], [758, 1118], [717, 1111], [701, 1156], [684, 1119], [646, 1104], [672, 1082]]
@@ -21,7 +29,7 @@ const CardTypeModule = (() => {
     },
     front_3star: {
       tol: 180,
-      ...powerProtection,
+      ...pinkPowerProtection,
       protectedPolygons: [
         [[583, 1070], [601, 1091], [627, 1081], [619, 1104], [633, 1128], [605, 1123], [590, 1155], [578, 1127], [542, 1134], [563, 1106]],
         [[632, 1054], [655, 1075], [684, 1064], [674, 1087], [697, 1118], [667, 1113], [651, 1151], [639, 1118], [609, 1110], [628, 1084]],
@@ -30,7 +38,7 @@ const CardTypeModule = (() => {
     },
     front_special: {
       tol: 180,
-      ...powerProtection,
+      ...powerProtectionSpecial,
       preserveColorRegions: [
         { bounds: [510, 905, 784, 1156], background: [240, 160, 0], distance: 45 },
         { bounds: [510, 945, 789, 1046], background: [240, 160, 0], distance: 45 }

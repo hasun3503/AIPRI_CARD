@@ -26,6 +26,7 @@ const StateModule = (() => {
       frontTheme: '',
       backTheme: '',
       colorLink: true,
+      backLogoVisible: true,
       starsText: p.starsText,
       code: p.code,
       name: p.name,

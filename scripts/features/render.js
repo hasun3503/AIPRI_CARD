@@ -202,8 +202,12 @@ const CanvasRenderModule = (() => {
       : 'card_parts/back_front_star4.png';
     const backTheme = state.colorLink ? state.frontTheme : state.backTheme;
     RecolorModule.get(backFrontSrc, backTheme).then((url) => setImg('backFrontOverlay', url));
-    RecolorModule.get('card_parts/back_logo_2,3,4star.png', backTheme)
-      .then((url) => setImg('backLogoOverlay', url));
+    const backLogoOverlay = document.getElementById('backLogoOverlay');
+    backLogoOverlay.hidden = state.backLogoVisible === false;
+    if (state.backLogoVisible !== false) {
+      RecolorModule.get('card_parts/back_logo_2,3,4star.png', backTheme)
+        .then((url) => setImg('backLogoOverlay', url));
+    }
 
     // 등급 버튼 활성화 표시
     document.querySelectorAll('.rarity-btn').forEach(btn => {
@@ -401,6 +405,10 @@ const CanvasRenderModule = (() => {
           <label class="control-label">색상 <input type="color" value="${color}"
             onchange="StateModule.updateElementColor('${state.selectedElement}', this.value)"></label>
           <button class="btn" onclick="StateModule.updateElementColor('${state.selectedElement}', '')">기본색</button>
+          <button class="btn" type="button" aria-pressed="${state.backLogoVisible !== false}"
+            onclick="StateModule.setState({ backLogoVisible: ${state.backLogoVisible === false} })">
+            뒷면 아이프리 로고 ${state.backLogoVisible !== false ? '끄기' : '켜기'}
+          </button>
         </div>
       `;
     } else if (tab === 'preset') {
