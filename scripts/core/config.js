@@ -18,8 +18,9 @@ const ConfigModule = (() => {
     codeBadge: { label: '카드 코드 배지', defaultPos: { x: 220, y: 2 }, defaultSize: { width: 60, height: 26 } },
     bpBox: { label: 'POWER 삼각형', defaultPos: { x: 155, y: 253 }, defaultSize: { width: 125, height: 105 } },
     brandBox: { label: '브랜드 엠블럼', defaultPos: { x: 0, y: 331 }, defaultSize: { width: 70, height: 75 } },
-    coordRibbon: { label: '코디 이름 리본', defaultPos: { x: 46, y: 311 }, defaultSize: { width: 260, height: 90 } },
-    starsBox: { label: '등급 별', defaultPos: { x: 151, y: 337 }, defaultSize: { width: 137, height: 75 } },
+    coordRibbon: { label: '코디 이름 리본', defaultPos: { x: 46, y: 350 }, defaultSize: { width: 234, height: 50 } },
+    starsBox: { label: '등급 별', defaultPos: { x: 181, y: 347 }, defaultSize: { width: 97, height: 55 } },
+    specialLabel: { label: 'SPECIAL 글자', defaultPos: { x: 180, y: 360 }, defaultSize: { width: 100, height: 28 } },
     backChar: { label: '뒷면 캐릭터 사진', defaultPos: { x: 0, y: 40 }, defaultSize: { width: 172, height: 364 } }
   };
 
@@ -62,8 +63,9 @@ const ConfigModule = (() => {
     const card = getRarity(rarity);
     return card ? card.frontBase : null;
   };
+  const getFrontParts = (rarity) => CardTypeModule.getFrontParts(rarity);
   const getFrontBaseRecolorOptions = (base) => CardTypeModule.getFrontBaseRecolorOptions(base);
 
-  return { BASE_COLORS, ELEMENTS_META, MOVABLE_ELEMENTS, RARITY_PRESETS, FRONT_PART_FILES, RIBBON_TEXT_LAYOUT, getFrontSet, getBackVariant, getFrontBase, getFrontBaseRecolorOptions, RECOLOR_EXCLUDE_PARTS };
+  return { BASE_COLORS, ELEMENTS_META, MOVABLE_ELEMENTS, RARITY_PRESETS, FRONT_PART_FILES, RIBBON_TEXT_LAYOUT, getFrontSet, getBackVariant, getFrontBase, getFrontParts, getFrontBaseRecolorOptions, RECOLOR_EXCLUDE_PARTS };
 })();
 

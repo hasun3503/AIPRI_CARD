@@ -65,6 +65,16 @@
     height: calc(100% + 2px);
     z-index: 7;
   }
+  .front-decoration-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 7;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    pointer-events: none;
+  }
+  .front-decoration-overlay[hidden] { display: none; }
   .back-logo-overlay { z-index: 8; }
   .draggable-el.card-part { z-index: 8 !important; }
   .draggable-el.back-part { z-index: 6 !important; }
@@ -78,6 +88,30 @@
     object-fit: fill;
     pointer-events: none;
   }
+  #partImg-starsBox,
+  #partImg-bpBox { object-fit: contain; }
+  .special-label { transform: rotate(-16deg); transform-origin: center; }
+  #frontCard.show-star23-parts #el-nameRibbon,
+  #frontCard.show-star23-parts #el-codeBadge,
+  #frontCard.show-star23-parts #el-coordRibbon { display: none !important; }
+
+  .emblem-drawer-controls { align-items: center; }
+  .emblem-mode-toggle,
+  .emblem-variants,
+  .emblem-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .emblem-variant {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 88px;
+    min-height: 82px;
+  }
+  .emblem-variant.active { outline: 2px solid var(--ui-accent); }
+  .emblem-variant img { width: 48px; height: 48px; object-fit: contain; }
+  .emblem-variant span,
+  .emblem-upload span { font-size: 11px; font-weight: 700; }
+  .emblem-note { flex-basis: 100%; }
 
   /* 앞면 캐릭터 이미지 레이어 재정의 (항상 파츠/프레임 뒤) */
   .char-image-layer {

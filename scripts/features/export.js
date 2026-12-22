@@ -203,8 +203,8 @@ const ExportModule = (() => {
 
   const downloadCard = async (side) => {
     const state = StateModule.getState();
-    const frontSet = ConfigModule.getFrontSet(state.rarity);
     const frontBase = ConfigModule.getFrontBase(state.rarity);
+    const frontParts = ConfigModule.getFrontParts(state.rarity);
     const backVar = ConfigModule.getBackVariant(state.rarity);
 
     const canvas = document.createElement('canvas');
@@ -230,11 +230,12 @@ const ExportModule = (() => {
 
       if (side === 'front') {
         const signMode = state.rarity === 'SIGN';
+        const customEmblem = state.emblemMode === 'custom' && state.customEmblemImageSrc;
         const frontSources = signMode
           ? {
-              frame: { src: 'card_parts/front_yellow_sign_frame.png', recolor: true },
+              frame: { src: frontParts.frame, recolor: true },
               stars: {
-                src: `card_parts/${frontSet}_stars.png`,
+                src: frontParts.stars,
                 recolor: true,
                 exclude: true
               }
@@ -248,23 +249,45 @@ const ExportModule = (() => {
               }
             }
           : {
-              frame: { src: `card_parts/${frontSet}_frame.png`, recolor: true },
-              nameRibbon: { src: `card_parts/${frontSet}_nameRibbon.png`, recolor: true },
-              codeBadge: { src: `card_parts/${frontSet}_codeBadge.png`, recolor: true },
-              bpTriangle: {
-                src: `card_parts/${frontSet}_bpTriangle.png`,
-                recolor: true,
-                exclude: ConfigModule.RECOLOR_EXCLUDE_PARTS.has('bpTriangle')
+              frame: { src: frontParts.frame, recolor: true },
+              nameRibbon: frontParts.nameRibbon
+                ? { src: frontParts.nameRibbon, recolor: true }
+                : null,
+              codeBadge: frontParts.codeBadge
+                ? { src: frontParts.codeBadge, recolor: true }
+                : null,
+              bpTriangle: frontParts.bpTriangle
+                ? {
+                    src: frontParts.bpTriangle,
+                    recolor: true,
+                    exclude: ConfigModule.RECOLOR_EXCLUDE_PARTS.has('bpTriangle')
+                  }
+                : null,
+              emblem: {
+                src: customEmblem
+                  ? state.customEmblemImageSrc
+                  : EmblemModule.getAssetPath(state.emblemVariant || EmblemModule.DEFAULT_VARIANT, state.rarity),
+                recolor: !customEmblem,
+                exclude: Boolean(customEmblem)
               },
-              emblem: { src: `card_parts/${frontSet}_emblem.png`, recolor: true },
-              coordRibbon: { src: `card_parts/${frontSet}_coordRibbon.png`, recolor: true },
-              stars: {
-                src: `card_parts/${frontSet}_stars.png`,
-                recolor: true,
-                exclude: ConfigModule.RECOLOR_EXCLUDE_PARTS.has('stars')
-              }
+              coordRibbon: frontParts.coordRibbon
+                ? { src: frontParts.coordRibbon, recolor: true }
+                : null,
+              stars: frontParts.stars
+                ? {
+                    src: frontParts.stars,
+                    recolor: true,
+                    exclude: ConfigModule.RECOLOR_EXCLUDE_PARTS.has('stars')
+                  }
+                : null,
+              specialLabel: frontParts.specialLabel
+                ? { src: frontParts.specialLabel, recolor: true, exclude: true }
+                : null,
+              decoration: frontParts.decoration
+                ? { src: frontParts.decoration, recolor: true }
+                : null
             };
-        const imageEntries = Object.entries(frontSources).filter(([, entry]) => entry);
+        const imageEntries = Object.entries(frontSources).filter(([, entry]) => entry && entry.src);
         const frontImages = Object.fromEntries(await Promise.all(imageEntries.map(async ([key, entry]) => {
           const image = entry.recolor
             ? await loadThemedImage(entry.src, state.frontTheme, entry.options || { exclude: entry.exclude })
@@ -276,11 +299,13 @@ const ExportModule = (() => {
         if (frontChar) {
           drawContain(ctx, frontChar, px(P.charImg.x), px(P.charImg.y), px(S.charImg.width), px(S.charImg.height));
         }
-        ctx.drawImage(frontImages.frame, 0, topY, CW, CH);
+        if (frontImages.frame) ctx.drawImage(frontImages.frame, 0, topY, CW, CH);
+        if (frontImages.decoration) ctx.drawImage(frontImages.decoration, 0, topY, CW, CH);
 
         if (!frontBase) {
           [['nameRibbon', 'nameRibbon'], ['codeBadge', 'codeBadge'], ['bpTriangle', 'bpBox'],
-           ['emblem', 'brandBox'], ['coordRibbon', 'coordRibbon'], ['stars', 'starsBox']].forEach(([imageKey, elementKey]) => {
+           ['emblem', 'brandBox'], ['coordRibbon', 'coordRibbon'], ['stars', 'starsBox'],
+           ['specialLabel', 'specialLabel']].forEach(([imageKey, elementKey]) => {
             const image = frontImages[imageKey];
             const basePos = P[elementKey], baseSize = S[elementKey];
             const pos = signMode && elementKey === 'starsBox'
@@ -290,7 +315,17 @@ const ExportModule = (() => {
               ? { ...baseSize, width: baseSize.width + 50, height: baseSize.height + 30 }
               : baseSize;
             if (image && pos && size) {
-              ctx.drawImage(image, px(pos.x), topY + px(pos.y), px(size.width), px(size.height));
+              if (imageKey === 'specialLabel') {
+                ctx.save();
+                ctx.translate(px(pos.x + size.width / 2), topY + px(pos.y + size.height / 2));
+                ctx.rotate(-16 * Math.PI / 180);
+                ctx.drawImage(image, -px(size.width / 2), -px(size.height / 2), px(size.width), px(size.height));
+                ctx.restore();
+              } else if (imageKey === 'stars' || imageKey === 'bpTriangle') {
+                drawContain(ctx, image, px(pos.x), topY + px(pos.y), px(size.width), px(size.height));
+              } else {
+                ctx.drawImage(image, px(pos.x), topY + px(pos.y), px(size.width), px(size.height));
+              }
             }
           });
         }

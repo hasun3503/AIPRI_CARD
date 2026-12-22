@@ -65,36 +65,41 @@
           </div>
 
           <!-- 카드 테두리 프레임 (고정, 파츠 이미지) -->
-          <img class="card-frame-img" id="frontFrameImg" src="card_parts/front_pink_frame.png" alt="">
+          <img class="card-frame-img" id="frontFrameImg" src="card_parts/front_yellow_frame.png" alt="">
+          <img class="front-decoration-overlay" id="frontDecorationOverlay" alt="" hidden>
 
           <!-- 이름 리본 파츠 -->
           <div class="draggable-el card-part" data-el="nameRibbon" id="el-nameRibbon">
-            <img class="part-img" id="partImg-nameRibbon" src="card_parts/front_pink_nameRibbon.png" alt="">
+            <img class="part-img" id="partImg-nameRibbon" src="card_parts/front_yellow_nameRibbon.png" alt="">
           </div>
 
           <!-- 카드 코드 배지 파츠 -->
           <div class="draggable-el card-part" data-el="codeBadge" id="el-codeBadge">
-            <img class="part-img" id="partImg-codeBadge" src="card_parts/front_pink_codeBadge.png" alt="">
+            <img class="part-img" id="partImg-codeBadge" src="card_parts/front_yellow_codeBadge.png" alt="">
           </div>
 
           <!-- POWER 삼각형 파츠 -->
           <div class="draggable-el card-part" data-el="bpBox" id="el-bpBox">
-            <img class="part-img" id="partImg-bpBox" src="card_parts/front_pink_bpTriangle.png" alt="">
+            <img class="part-img" id="partImg-bpBox" src="card_parts/star2,3_front_bp_triangle.png" alt="">
           </div>
 
           <!-- 브랜드 엠블럼 파츠 -->
           <div class="draggable-el card-part" data-el="brandBox" id="el-brandBox">
-            <img class="part-img" id="partImg-brandBox" src="card_parts/front_pink_emblem.png" alt="">
+            <img class="part-img" id="partImg-brandBox" src="card_parts/emblems/front_emblem_fashion.png" alt="FASHION 엠블럼">
           </div>
 
           <!-- 코디 이름 리본 파츠 -->
           <div class="draggable-el card-part" data-el="coordRibbon" id="el-coordRibbon">
-            <img class="part-img" id="partImg-coordRibbon" src="card_parts/front_pink_coordRibbon.png" alt="">
+            <img class="part-img" id="partImg-coordRibbon" src="card_parts/front_yellow_coordRibbon.png" alt="">
           </div>
 
           <!-- 등급 별 파츠 -->
           <div class="draggable-el card-part" data-el="starsBox" id="el-starsBox">
-            <img class="part-img" id="partImg-starsBox" src="card_parts/front_pink_stars.png" alt="">
+            <img class="part-img" id="partImg-starsBox" src="card_parts/star4.png" alt="">
+          </div>
+
+          <div class="draggable-el card-part special-label" data-el="specialLabel" id="el-specialLabel">
+            <img class="part-img" id="partImg-specialLabel" src="card_parts/special_stars.png" alt="SPECIAL 글자" hidden>
           </div>
 
           <div class="ribbon-text" id="frontNameRibbonText" aria-hidden="true"></div>
@@ -143,6 +148,7 @@
       <button class="tool-tab" data-tab="size"><span class="icon">📐</span>사이즈</button>
       <button class="tool-tab" data-tab="position"><span class="icon">✥</span>위치</button>
       <button class="tool-tab" data-tab="element"><span class="icon">⚙️</span>요소 편집</button>
+      <button class="tool-tab" data-tab="emblem"><span class="icon">✨</span>엠블럼 변경</button>
       <button class="tool-tab" data-tab="preset"><span class="icon">🗂️</span>기본 프리셋</button>
       <button class="tool-tab" data-tab="random"><span class="icon">🎲</span>랜덤 만들기</button>
     </nav>
@@ -173,8 +179,10 @@
   <input type="file" id="fileInputFront" accept="image/png, image/jpeg, image/webp" style="display:none;">
   <input type="file" id="fileInputBack" accept="image/png, image/jpeg, image/webp" style="display:none;">
   <input type="file" id="fileInputSong" accept="image/png, image/jpeg, image/webp" style="display:none;">
+  <input type="file" id="fileInputEmblem" accept="image/png, image/jpeg, image/webp" style="display:none;">
 
   <script src="scripts/cards/rarities.js"></script>
+  <script src="scripts/cards/emblems.js"></script>
   <script src="scripts/core/config.js"></script>
   <script src="scripts/features/recolor.js"></script>
   <script src="scripts/core/state.js"></script>

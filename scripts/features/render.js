@@ -164,9 +164,18 @@ const CanvasRenderModule = (() => {
     const frontTheme = state.frontTheme;
     document.getElementById('frontCard').classList.toggle('sign-mode', signMode);
 
-    // 일부 등급(★2/★3/SP)은 파츠 조합 대신 "완성된 앞면 이미지" 한 장을 앞면 전체로 사용한다.
+    // 등급별 앞면은 프레임과 각 파츠를 레이어별로 렌더링한다.
     const frontBase = ConfigModule.getFrontBase(state.rarity);
-    document.getElementById('frontCard').classList.toggle('show-frontbase', Boolean(frontBase));
+    const frontCard = document.getElementById('frontCard');
+    const frontParts = ConfigModule.getFrontParts(state.rarity);
+    frontCard.classList.toggle('show-frontbase', Boolean(frontBase));
+    frontCard.classList.toggle('show-star23-parts', ['2', '3'].includes(state.rarity));
+    const decorationOverlay = document.getElementById('frontDecorationOverlay');
+    decorationOverlay.hidden = !frontParts.decoration || Boolean(frontBase) || signMode;
+    if (frontParts.decoration && !frontBase && !signMode) {
+      RecolorModule.get(frontParts.decoration, frontTheme)
+        .then((url) => setImg('frontDecorationOverlay', url));
+    }
 
     if (frontBase) {
       // 합쳐진 앞면은 보호 마스크로 POWER·별·로고 색을 보존한다.
@@ -174,8 +183,8 @@ const CanvasRenderModule = (() => {
       RecolorModule.get(src, frontTheme, ConfigModule.getFrontBaseRecolorOptions(frontBase))
         .then((url) => setImg('frontFrameImg', url));
     } else {
-      // 등급별 앞면 파츠 세트 (front_pink / front_yellow / front_black) — 테마 색 실시간 치환
-      const frontSet = ConfigModule.getFrontSet(state.rarity);
+      // 등급별 배경과 파츠를 레이어별로 렌더링한다.
+      const customEmblem = state.emblemMode === 'custom' && state.customEmblemImageSrc;
       const partFileMap = {
         frontFrameImg: 'frame',
         'partImg-nameRibbon': 'nameRibbon',
@@ -183,13 +192,26 @@ const CanvasRenderModule = (() => {
         'partImg-bpBox': 'bpTriangle',
         'partImg-brandBox': 'emblem',
         'partImg-coordRibbon': 'coordRibbon',
-        'partImg-starsBox': 'stars'
+        'partImg-starsBox': 'stars',
+        'partImg-specialLabel': 'specialLabel'
       };
       Object.entries(partFileMap).forEach(([id, suffix]) => {
-        const src = signMode && id === 'frontFrameImg'
-          ? 'card_parts/front_yellow_sign_frame.png'
-          : `card_parts/${frontSet}_${suffix}.png`;
-        const exclude = ConfigModule.RECOLOR_EXCLUDE_PARTS.has(suffix);
+        const src = id === 'partImg-brandBox'
+          ? customEmblem
+            ? state.customEmblemImageSrc
+            : EmblemModule.getAssetPath(state.emblemVariant || EmblemModule.DEFAULT_VARIANT, state.rarity)
+          : frontParts[suffix];
+        const image = document.getElementById(id);
+        image.hidden = !src;
+        if (!src) return;
+        const exclude = suffix === 'specialLabel' ||
+          (id === 'partImg-brandBox' && Boolean(customEmblem)) ||
+          ConfigModule.RECOLOR_EXCLUDE_PARTS.has(suffix);
+        if (id === 'partImg-brandBox') {
+          document.getElementById(id).alt = customEmblem
+            ? '사용자 엠블럼'
+            : `${EmblemModule.getLabel(state.emblemVariant || EmblemModule.DEFAULT_VARIANT)} 엠블럼`;
+        }
         RecolorModule.get(src, frontTheme, { exclude }).then((url) => setImg(id, url));
       });
     }
@@ -409,6 +431,70 @@ const CanvasRenderModule = (() => {
             onclick="StateModule.setState({ backLogoVisible: ${state.backLogoVisible === false} })">
             뒷면 아이프리 로고 ${state.backLogoVisible !== false ? '끄기' : '켜기'}
           </button>
+        </div>
+      `;
+    } else if (tab === 'emblem') {
+      const variants = EmblemModule.getVariants(state.rarity).map((variant) => {
+        const selected = state.emblemMode !== 'custom' &&
+          EmblemModule.getVariantId(state.emblemVariant || EmblemModule.DEFAULT_VARIANT) === variant.id;
+        return `
+          <button class="btn emblem-variant ${selected ? 'active' : ''}" type="button"
+            aria-pressed="${selected}"
+            onclick="StateModule.setState({ emblemMode: 'builtin', emblemVariant: '${variant.id}' })">
+            <img src="${EmblemModule.getAssetPath(variant.id, state.rarity)}" alt="">
+            <span>${variant.label}</span>
+          </button>
+        `;
+      }).join('');
+      const position = state.positions.brandBox || ConfigModule.ELEMENTS_META.brandBox.defaultPos;
+      const size = state.sizes.brandBox || ConfigModule.ELEMENTS_META.brandBox.defaultSize;
+      const customImageSelected = state.emblemMode === 'custom' && Boolean(state.customEmblemImageSrc);
+      const rarityNotice = state.rarity === 'SIGN'
+        ? '<p class="emblem-note">사인 카드는 전용 레이어라 엠블럼 교체가 적용되지 않습니다.</p>'
+        : '<p class="emblem-note">★2·★3·★4·SPECIAL 카드에 적용됩니다. 기본 엠블럼은 테마 색을 따르고 직접 올린 이미지는 원본 색으로 표시됩니다.</p>';
+      drawer.innerHTML = `
+        <div class="drawer-info">
+          <h4>엠블럼 변경</h4>
+          <p>기본 에셋은 카드 테마 색을 따릅니다. 직접 올린 이미지는 원본 색으로 표시됩니다.</p>
+          ${rarityNotice}
+        </div>
+        <div class="drawer-controls emblem-drawer-controls">
+          <div class="emblem-mode-toggle">
+            <button class="btn ${state.emblemMode !== 'custom' ? 'btn-primary' : ''}" type="button"
+              aria-pressed="${state.emblemMode !== 'custom'}"
+              onclick="StateModule.setState({ emblemMode: 'builtin' })">기본 엠블럼</button>
+            <button class="btn ${state.emblemMode === 'custom' ? 'btn-primary' : ''}" type="button"
+              aria-pressed="${state.emblemMode === 'custom'}"
+              onclick="StateModule.setState({ emblemMode: 'custom' })">내 이미지 사용</button>
+          </div>
+          <div class="emblem-variants">${variants}</div>
+          <div class="emblem-upload">
+            <button class="btn" type="button" onclick="document.getElementById('fileInputEmblem').click()">🖼 내 엠블럼 이미지 선택</button>
+            <span>${customImageSelected ? '사용자 이미지 적용 중' : '선택된 사용자 이미지 없음'}</span>
+            ${state.customEmblemImageSrc
+              ? '<button class="btn" type="button" onclick="StateModule.setState({ emblemMode: \'builtin\', customEmblemImageSrc: \'\' })">사용자 이미지 지우기</button>'
+              : ''}
+          </div>
+          <label class="control-label">위치 X
+            <input class="input-sm" type="number" value="${Math.round(position.x)}"
+              onchange="StateModule.updatePosition('brandBox', Number(this.value), ${position.y})">
+          </label>
+          <label class="control-label">위치 Y
+            <input class="input-sm" type="number" value="${Math.round(position.y)}"
+              onchange="StateModule.updatePosition('brandBox', ${position.x}, Number(this.value))">
+          </label>
+          <label class="control-label">가로
+            <input class="input-sm" type="number" min="10" max="600" value="${Math.round(size.width)}"
+              onchange="StateModule.updateElementSize('brandBox', 'width', Math.max(10, Number(this.value)))">
+          </label>
+          <label class="control-label">세로
+            <input class="input-sm" type="number" min="10" max="800" value="${Math.round(size.height)}"
+              onchange="StateModule.updateElementSize('brandBox', 'height', Math.max(10, Number(this.value)))">
+          </label>
+          <button class="btn" type="button" onclick="StateModule.setState({
+            positions: { ...StateModule.getState().positions, brandBox: { ...ConfigModule.ELEMENTS_META.brandBox.defaultPos } },
+            sizes: { ...StateModule.getState().sizes, brandBox: { ...ConfigModule.ELEMENTS_META.brandBox.defaultSize } }
+          })">↺ 위치·크기 초기화</button>
         </div>
       `;
     } else if (tab === 'preset') {
