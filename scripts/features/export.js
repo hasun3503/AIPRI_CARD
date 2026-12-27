@@ -345,6 +345,7 @@ const ExportModule = (() => {
         const backImage = await loadImage(`card_parts/back_${backVar}.png`);
         const backChar = await loadImage(state.backImageSrc);
         const backSongImage = await loadImage(state.backSongImageSrc);
+        const songWindow = state.backSongWindow || ConfigModule.BACK_SONG_IMAGE_WINDOW;
         const backFrontSrc = ['2', '3'].includes(state.rarity)
           ? 'card_parts/back_front_2,3star.png'
           : 'card_parts/back_front_star4.png';
@@ -362,11 +363,11 @@ const ExportModule = (() => {
           drawCover(
             ctx,
             backSongImage,
-            CW * ConfigModule.BACK_SONG_IMAGE_WINDOW.x,
-            CH * ConfigModule.BACK_SONG_IMAGE_WINDOW.y,
-            CW * ConfigModule.BACK_SONG_IMAGE_WINDOW.width,
-            CH * ConfigModule.BACK_SONG_IMAGE_WINDOW.height,
-            ConfigModule.BACK_SONG_IMAGE_WINDOW.radius
+            CW * songWindow.x,
+            CH * songWindow.y,
+            CW * songWindow.width,
+            CH * songWindow.height,
+            songWindow.radius ?? ConfigModule.BACK_SONG_IMAGE_WINDOW.radius
           );
         }
         if (backChar) {

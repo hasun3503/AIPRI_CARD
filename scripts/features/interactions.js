@@ -22,9 +22,16 @@ const InteractionModule = (() => {
       dragTarget = elKey;
       startX = e.clientX;
       startY = e.clientY;
-      const currentPos = StateModule.getState().positions[elKey];
-      origX = currentPos.x;
-      origY = currentPos.y;
+      const state = StateModule.getState();
+      if (elKey === 'backSong') {
+        const songWindow = state.backSongWindow || ConfigModule.BACK_SONG_IMAGE_WINDOW;
+        origX = songWindow.x;
+        origY = songWindow.y;
+      } else {
+        const currentPos = state.positions[elKey];
+        origX = currentPos.x;
+        origY = currentPos.y;
+      }
       target.setPointerCapture(e.pointerId);
       e.preventDefault();
     };
@@ -36,7 +43,15 @@ const InteractionModule = (() => {
       const scale = state.zoom * state.cardScale;
       const dx = (e.clientX - startX) / scale;
       const dy = (e.clientY - startY) / scale;
-      StateModule.updatePosition(dragTarget, origX + dx, origY + dy);
+      if (dragTarget === 'backSong') {
+        const backCard = document.getElementById('backCard');
+        StateModule.updateBackSongWindowPosition(
+          origX + dx / backCard.clientWidth,
+          origY + dy / backCard.clientHeight
+        );
+      } else {
+        StateModule.updatePosition(dragTarget, origX + dx, origY + dy);
+      }
     };
 
     const onPointerUp = () => { dragTarget = null; };

@@ -54,6 +54,7 @@ const StateModule = (() => {
       frontImageSrc: '',
       backImageSrc: '',
       backSongImageSrc: '',
+      backSongWindow: { ...ConfigModule.BACK_SONG_IMAGE_WINDOW },
       elementColors,
       positions,
       sizes
@@ -105,6 +106,29 @@ const StateModule = (() => {
     state.sizes = {
       ...state.sizes,
       [elKey]: { ...state.sizes[elKey], [dimension]: value }
+    };
+    notify();
+  };
+
+  const updateBackSongWindow = (property, value) => {
+    if (!['x', 'y', 'width', 'height'].includes(property)) return;
+    const numericValue = Number(value);
+    if (!Number.isFinite(numericValue)) return;
+    const min = property === 'width' || property === 'height' ? 0.01 : 0;
+    const max = 1;
+    state.backSongWindow = {
+      ...(state.backSongWindow || ConfigModule.BACK_SONG_IMAGE_WINDOW),
+      [property]: Math.min(max, Math.max(min, numericValue))
+    };
+    notify();
+  };
+
+  const updateBackSongWindowPosition = (x, y) => {
+    const current = state.backSongWindow || ConfigModule.BACK_SONG_IMAGE_WINDOW;
+    state.backSongWindow = {
+      ...current,
+      x: Math.min(1, Math.max(0, x)),
+      y: Math.min(1, Math.max(0, y))
     };
     notify();
   };
@@ -166,6 +190,6 @@ const StateModule = (() => {
     notify();
   };
 
-  return { subscribe, getState, setState, setTheme, setColorLink, updatePosition, updateElementSize, updateRibbonTextStyle, updateElementColor, resetPositions, applyRarityPreset, resetAll };
+  return { subscribe, getState, setState, setTheme, setColorLink, updatePosition, updateElementSize, updateBackSongWindow, updateBackSongWindowPosition, updateRibbonTextStyle, updateElementColor, resetPositions, applyRarityPreset, resetAll };
 })();
 
