@@ -27,7 +27,7 @@ const ConfigModule = (() => {
     brandBox: { label: '브랜드 엠블럼', defaultPos: { x: 0, y: 331 }, defaultSize: { width: 70, height: 75 } },
     coordRibbon: { label: '코디 이름 리본', defaultPos: { x: 46, y: 310 }, defaultSize: { width: 260, height: 107 } },
     starsBox: { label: '등급 별', defaultPos: { x: 171, y: 337 }, defaultSize: { width: 117, height: 75 } },
-    specialLabel: { label: 'SPECIAL 글자', defaultPos: { x: 180, y: 360 }, defaultSize: { width: 100, height: 28 }, rotation: -16 },
+    specialLabel: { label: 'SPECIAL 글자', defaultPos: { x: 180, y: 350 }, defaultSize: { width: 109, height: 38 }, rotation: -22 },
     backChar: { label: '뒷면 캐릭터 사진', defaultPos: { x: 0, y: 40 }, defaultSize: { width: 172, height: 364 } }
   };
 
@@ -51,19 +51,14 @@ const ConfigModule = (() => {
   };
   // POWER 삼각형과 등급 별은 원래 색을 유지한다.
   const RECOLOR_EXCLUDE_PARTS = new Set(['bpTriangle', 'stars']);
-  const getElementLayout = (rarity, key, position, size) => {
+  const getElementLayout = (key, position, size) => {
     const meta = ELEMENTS_META[key];
     if (!meta) return { position, size };
 
-    const resolvedPosition = position || meta.defaultPos;
-    const resolvedSize = size || meta.defaultSize;
-    if (rarity === 'SIGN' && key === 'starsBox') {
-      return {
-        position: { ...resolvedPosition, x: resolvedPosition.x - 25, y: resolvedPosition.y - 50 },
-        size: { ...resolvedSize, width: resolvedSize.width + 30, height: resolvedSize.height + 30 }
-      };
-    }
-    return { position: resolvedPosition, size: resolvedSize };
+    return {
+      position: position || meta.defaultPos,
+      size: size || meta.defaultSize
+    };
   };
 
   const RARITY_PRESETS = {};

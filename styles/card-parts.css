@@ -110,6 +110,7 @@
   }
   .emblem-variant.active { outline: 2px solid var(--ui-accent); }
   .emblem-variant img { width: 48px; height: 48px; object-fit: contain; }
+  .emblem-variant span { overflow-wrap: anywhere; text-align: center; }
   .emblem-variant span,
   .emblem-upload span { font-size: 11px; font-weight: 700; }
   .emblem-note { flex-basis: 100%; }

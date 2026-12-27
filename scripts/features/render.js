@@ -7,6 +7,13 @@ const CanvasRenderModule = (() => {
   let renderToken = 0;   // 비동기 리컬러 결과가 뒤늦게 덮어쓰지 않도록 하는 토큰
   const ribbonMeasureContext = document.createElement('canvas').getContext('2d');
   const ribbonFont = (fontSize) => `900 ${fontSize}px 'Jua', 'Gulim', '굴림', sans-serif`;
+  const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
 
   const getRibbonMetrics = (text, layout) => {
     const characters = Array.from(text);
@@ -121,7 +128,6 @@ const CanvasRenderModule = (() => {
       if (!el) return;
       el.classList.toggle('selected-el', state.selectedElement === key);
       const { position: pos, size } = ConfigModule.getElementLayout(
-        state.rarity,
         key,
         state.positions[key],
         state.sizes[key]
@@ -445,9 +451,9 @@ const CanvasRenderModule = (() => {
         return `
           <button class="btn emblem-variant ${selected ? 'active' : ''}" type="button"
             aria-pressed="${selected}"
-            onclick="StateModule.setState({ emblemMode: 'builtin', emblemVariant: '${variant.id}' })">
+            data-emblem-variant="${escapeHtml(variant.id)}">
             <img src="${EmblemModule.getAssetPath(variant.id, state.rarity)}" alt="">
-            <span>${variant.label}</span>
+            <span>${escapeHtml(variant.label)}</span>
           </button>
         `;
       }).join('');
@@ -502,6 +508,12 @@ const CanvasRenderModule = (() => {
           })">↺ 위치·크기 초기화</button>
         </div>
       `;
+      drawer.querySelectorAll('[data-emblem-variant]').forEach((button) => {
+        button.addEventListener('click', () => StateModule.setState({
+          emblemMode: 'builtin',
+          emblemVariant: button.dataset.emblemVariant
+        }));
+      });
     } else if (tab === 'preset') {
       drawer.innerHTML = `
         <div class="drawer-info">

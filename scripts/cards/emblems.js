@@ -1,47 +1,37 @@
 /**
- * Built-in emblem assets. Put each image in card_parts/emblems and add its
- * filename here to make it available in the emblem picker.
+ * Add each emblem's filename stem to EMBLEM_NAMES.
+ * Its paired files are card_parts/emblems/2,3star_<name>.png and 4star_<name>.png.
  */
 const EmblemModule = (() => {
   const ASSET_DIR = 'card_parts/emblems/';
   const DEFAULT_VARIANT = 'fashion';
-  const VARIANTS = [
-    {
-      id: 'fashion',
-      label: 'FASHION',
-      image: 'front_emblem_fashion.png',
-      image23: 'front_emblem_fashion_2,3star.png'
-    },
-    {
-      id: 'dance',
-      label: 'DANCE',
-      image: 'front_pink_emblem.png'
-    }
-  ];
+  const EMBLEM_NAMES = ['fashion'];
+  const GROUP_23_RARITIES = new Set(['2', '3', 'SP']);
 
-  const getVariants = (rarity) => ['2', '3'].includes(rarity)
-    ? VARIANTS.filter((variant) => Boolean(variant.image23))
-    : VARIANTS;
+  const VARIANTS = EMBLEM_NAMES.map((name) => ({
+    id: name,
+    label: name.toUpperCase(),
+    image23: `2,3star_${name}.png`,
+    image4: `4star_${name}.png`
+  }));
 
-  const getVariantId = (variantId) => {
-    const variant = VARIANTS.find((item) =>
-      item.id === variantId || item.image === variantId || item.image23 === variantId
-    );
-    return variant ? variant.id : DEFAULT_VARIANT;
-  };
+  const getVariantId = (variantId) => VARIANTS.some((variant) => variant.id === variantId)
+    ? variantId
+    : DEFAULT_VARIANT;
 
   const getAssetPath = (variantId, rarity) => {
     const variant = VARIANTS.find((item) => item.id === getVariantId(variantId));
-    const imageName = ['2', '3'].includes(rarity)
-      ? variant.image23 || variant.image
-      : variant.image;
+    if (!variant) return null;
+    const imageName = GROUP_23_RARITIES.has(rarity) ? variant.image23 : variant.image4;
     return `${ASSET_DIR}${imageName}`;
   };
 
+  const getVariants = () => VARIANTS;
+
   const getLabel = (variantId) => {
     const variant = VARIANTS.find((item) => item.id === getVariantId(variantId));
-    return variant.label;
+    return variant ? variant.label : DEFAULT_VARIANT;
   };
 
-  return { DEFAULT_VARIANT, VARIANTS, getVariants, getVariantId, getLabel, getAssetPath };
+  return { DEFAULT_VARIANT, getVariants, getVariantId, getLabel, getAssetPath };
 })();

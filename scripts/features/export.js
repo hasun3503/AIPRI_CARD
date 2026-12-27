@@ -302,7 +302,6 @@ const ExportModule = (() => {
            ['specialLabel', 'specialLabel']].forEach(([imageKey, elementKey]) => {
             const image = frontImages[imageKey];
             const { position: pos, size } = ConfigModule.getElementLayout(
-              state.rarity,
               elementKey,
               P[elementKey],
               S[elementKey]
