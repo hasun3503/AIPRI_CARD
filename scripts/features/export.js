@@ -102,48 +102,20 @@ const ExportModule = (() => {
     ctx.restore();
   };
 
-  const drawBpNumber = (ctx, value, position, size) => {
-    const text = String(value || '').trim();
-    if (!text) return;
-    const scale = (coordinate) => coordinate * K;
-
+  const drawBpNumber = async (ctx, value, position, size) => {
     const box = {
       x: position.x + size.width * 0.30,
       y: position.y + size.height * 0.31,
       width: size.width * 0.65,
       height: size.height * 0.31
     };
-    let fontSize = Math.min(22, size.width * 0.2);
-    ctx.save();
-    ctx.font = `900 ${scale(fontSize)}px 'Black Han Sans', sans-serif`;
-    while (ctx.measureText(text).width > scale(box.width) && fontSize > 8) {
-      fontSize = Math.max(8, fontSize - 0.5);
-      ctx.font = `900 ${scale(fontSize)}px 'Black Han Sans', sans-serif`;
-    }
+    const numberImage = BpNumberModule.createSvg(value, box.width, box.height);
+    if (!numberImage) return;
+    const image = await loadImage(BpNumberModule.toDataUrl(numberImage.svg));
 
-    const x = scale(box.x + box.width / 2);
-    const y = scale(box.y + box.height / 2);
-    const gradient = ctx.createLinearGradient(scale(box.x), y, scale(box.x + box.width), y);
-    gradient.addColorStop(0, '#1fbb51');
-    gradient.addColorStop(0.33, '#b47500');
-    gradient.addColorStop(0.66, '#006286');
-    gradient.addColorStop(1, '#2d00b4');
-
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
-    ctx.shadowColor = 'rgba(80, 20, 90, .45)';
-    ctx.shadowBlur = scale(2);
-    ctx.shadowOffsetY = scale(1);
-    ctx.lineWidth = scale(3);
-    ctx.strokeStyle = gradient;
-    ctx.strokeText(text, x, y, scale(box.width));
-    ctx.lineWidth = scale(1);
-    ctx.strokeStyle = '#fff';
-    ctx.strokeText(text, x, y, scale(box.width));
-    ctx.fillStyle = '#fff';
-    ctx.fillText(text, x, y, scale(box.width));
-    ctx.restore();
+    const x = (box.x + (box.width - numberImage.width) / 2) * K;
+    const y = (box.y + (box.height - numberImage.height) / 2) * K;
+    ctx.drawImage(image, x, y, numberImage.width * K, numberImage.height * K);
   };
 
   const drawBackEditableText = (ctx) => {
@@ -327,7 +299,7 @@ const ExportModule = (() => {
           drawRibbonText(ctx, state.coord, ConfigModule.RIBBON_TEXT_LAYOUT.coord);
         }
         if (!signMode) {
-          drawBpNumber(
+          await drawBpNumber(
             ctx,
             state.bp,
             P.bpBox || ConfigModule.ELEMENTS_META.bpBox.defaultPos,

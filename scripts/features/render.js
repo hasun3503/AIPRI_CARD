@@ -84,23 +84,16 @@ const CanvasRenderModule = (() => {
   };
 
   const setBpNumber = (element, value, position, size) => {
-    const text = String(value || '').trim();
-    element.textContent = text;
     element.style.left = `${position.x + size.width * 0.30}px`;
     element.style.top = `${position.y + size.height * 0.31}px`;
     element.style.width = `${size.width * 0.65}px`;
     element.style.height = `${size.height * 0.31}px`;
 
     const renderText = () => {
-      let fontSize = Math.min(22, size.width * 0.2);
-      element.style.fontSize = `${fontSize}px`;
-      while (element.scrollWidth > element.clientWidth && fontSize > 8) {
-        fontSize = Math.max(8, fontSize - 0.5);
-        element.style.fontSize = `${fontSize}px`;
-      }
+      const svg = BpNumberModule.createSvg(value, element.clientWidth, element.clientHeight);
+      element.innerHTML = svg ? svg.svg : '';
     };
     renderText();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderText);
   };
 
   const renderCard = (state) => {
@@ -279,10 +272,16 @@ const CanvasRenderModule = (() => {
         </div>
         <div class="drawer-controls">
           <select class="input-sm" onchange="StateModule.setState({ selectedElement: this.value })">${options}</select>
-          <input class="input-sm" style="width:65px;" placeholder="BP" value="${state.bp}" onchange="StateModule.setState({ bp: this.value })">
+          <input id="elementBpInput" class="input-sm" style="width:65px;" placeholder="BP" value="${BpNumberModule.normalizeValue(state.bp)}" inputmode="numeric" pattern="[0-9]*" maxlength="6">
           <button class="btn" onclick="StateModule.resetPositions()">↺ 위치 리셋</button>
         </div>
       `;
+      const elementBpInput = drawer.querySelector('#elementBpInput');
+      elementBpInput.addEventListener('input', () => {
+        const numericValue = BpNumberModule.normalizeValue(elementBpInput.value);
+        if (elementBpInput.value !== numericValue) elementBpInput.value = numericValue;
+        StateModule.setState({ bp: numericValue });
+      });
     } else if (tab === 'ribbonText') {
       drawer.innerHTML = `
         <div class="drawer-info">
@@ -306,11 +305,11 @@ const CanvasRenderModule = (() => {
       const bpInput = drawer.querySelector('#ribbonBpInput');
       nameInput.value = state.name || '';
       coordInput.value = state.coord || '';
-      bpInput.value = state.bp || '';
+      bpInput.value = BpNumberModule.normalizeValue(state.bp);
       nameInput.addEventListener('input', () => StateModule.setState({ name: nameInput.value }));
       coordInput.addEventListener('input', () => StateModule.setState({ coord: coordInput.value }));
       bpInput.addEventListener('input', () => {
-        const numericValue = bpInput.value.replace(/\D/g, '');
+        const numericValue = BpNumberModule.normalizeValue(bpInput.value);
         if (bpInput.value !== numericValue) bpInput.value = numericValue;
         StateModule.setState({ bp: numericValue });
       });
