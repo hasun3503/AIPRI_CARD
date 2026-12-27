@@ -269,7 +269,7 @@ const ExportModule = (() => {
 
         if (!frontBase) {
           [['nameRibbon', 'nameRibbon'], ['codeBadge', 'codeBadge'],
-           ['emblem', 'brandBox'], ['coordRibbon', 'coordRibbon'], ['bpTriangle', 'bpBox'],
+           ['coordRibbon', 'coordRibbon'], ['bpTriangle', 'bpBox'],
            ['stars', 'starsBox'],
            ['specialLabel', 'specialLabel']].forEach(([imageKey, elementKey]) => {
             const image = frontImages[imageKey];
@@ -292,6 +292,20 @@ const ExportModule = (() => {
               }
             }
           });
+        }
+        if (!frontBase && frontImages.emblem) {
+          const { position, size } = ConfigModule.getElementLayout(
+            'brandBox',
+            P.brandBox,
+            S.brandBox
+          );
+          ctx.drawImage(
+            frontImages.emblem,
+            px(position.x),
+            topY + px(position.y),
+            px(size.width),
+            px(size.height)
+          );
         }
         if (!signMode) {
           if (document.fonts && document.fonts.ready) await document.fonts.ready;
