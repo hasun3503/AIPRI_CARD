@@ -281,7 +281,11 @@ const CanvasRenderModule = (() => {
     const backLogoOverlay = document.getElementById('backLogoOverlay');
     backLogoOverlay.hidden = state.backLogoVisible === false;
     if (state.backLogoVisible !== false) {
-      RecolorModule.get('card_parts/back_logo_2,3,4star.png', backTheme)
+      RecolorModule.get(
+        'card_parts/back_logo_2,3,4star.png',
+        backTheme,
+        { exclude: state.backLogoRecolor === false }
+      )
         .then((url) => setImg('backLogoOverlay', url));
     }
 
@@ -402,6 +406,11 @@ const CanvasRenderModule = (() => {
             <input type="checkbox" ${state.colorLink ? 'checked' : ''}
               onchange="StateModule.setColorLink(this.checked)">
             앞면과 뒷면 색상 함께 변경
+          </label>
+          <label class="control-label" style="display:inline-flex; align-items:center; gap:6px; margin-top:8px;">
+            <input type="checkbox" ${state.backLogoRecolor !== false ? 'checked' : ''}
+              onchange="StateModule.setState({ backLogoRecolor: this.checked })">
+            아이프리 로고 글씨 색 변경
           </label>
         </div>
       `;

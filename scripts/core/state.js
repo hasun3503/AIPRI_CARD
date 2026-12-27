@@ -27,6 +27,7 @@ const StateModule = (() => {
       backTheme: '',
       colorLink: true,
       backLogoVisible: true,
+      backLogoRecolor: true,
       emblemMode: 'builtin',
       emblemVariant: EmblemModule.DEFAULT_VARIANT,
       customEmblemImageSrc: '',
