@@ -232,7 +232,9 @@ const ExportModule = (() => {
                 src: customEmblem
                   ? state.customEmblemImageSrc
                   : EmblemModule.getAssetPath(state.emblemVariant || EmblemModule.DEFAULT_VARIANT, state.rarity),
-                recolor: !customEmblem,
+                recolor: !customEmblem && EmblemModule.shouldRecolor(
+                  state.emblemVariant || EmblemModule.DEFAULT_VARIANT
+                ),
                 exclude: Boolean(customEmblem)
               },
               coordRibbon: frontParts.coordRibbon

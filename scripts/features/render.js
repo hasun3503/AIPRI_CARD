@@ -189,6 +189,8 @@ const CanvasRenderModule = (() => {
     } else {
       // 등급별 배경과 파츠를 레이어별로 렌더링한다.
       const customEmblem = state.emblemMode === 'custom' && state.customEmblemImageSrc;
+      const emblemVariant = state.emblemVariant || EmblemModule.DEFAULT_VARIANT;
+      const recolorEmblem = !customEmblem && EmblemModule.shouldRecolor(emblemVariant);
       const partFileMap = {
         frontFrameImg: 'frame',
         'partImg-nameRibbon': 'nameRibbon',
@@ -214,9 +216,13 @@ const CanvasRenderModule = (() => {
         if (id === 'partImg-brandBox') {
           document.getElementById(id).alt = customEmblem
             ? '사용자 엠블럼'
-            : `${EmblemModule.getLabel(state.emblemVariant || EmblemModule.DEFAULT_VARIANT)} 엠블럼`;
+            : `${EmblemModule.getLabel(emblemVariant)} 엠블럼`;
         }
-        RecolorModule.get(src, frontTheme, { exclude }).then((url) => setImg(id, url));
+        if (id === 'partImg-brandBox' && !recolorEmblem) {
+          setImg(id, src);
+        } else {
+          RecolorModule.get(src, frontTheme, { exclude }).then((url) => setImg(id, url));
+        }
       });
     }
 
