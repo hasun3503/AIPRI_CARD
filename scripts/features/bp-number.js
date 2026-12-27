@@ -45,7 +45,7 @@ const BpNumberModule = (() => {
     if (!digits) return null;
 
     const pad = 16;
-    const gap = 8;
+    const gap = -11;
     const items = [];
     let totalWidth = 0;
     Array.from(digits).forEach((digit, index) => {
