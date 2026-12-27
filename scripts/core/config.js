@@ -9,18 +9,25 @@ const ConfigModule = (() => {
     { id: 'yellow', name: '노랑 (Yellow)', hex: '#FFB800' },
     { id: 'pink', name: '핑크 (Pink)', hex: '#F04E8A' }
   ];
+  const BACK_SONG_IMAGE_WINDOW = {
+    x: 1128 / 1664,
+    y: 824 / 2426,
+    width: (1613 - 1128) / 1664,
+    height: (1313 - 824) / 2426,
+    radius: 3
+  };
 
   // 카드 로컬 픽셀 좌표 (실제 카드 280x408 기준). 파츠 원본(800x1166)의 동일 비율 위치에 배치.
   // scaleX = 280/800 = 0.35, scaleY = 408/1166 = 0.3499
   const ELEMENTS_META = {
     charImg: { label: '앞면 캐릭터 사진', defaultPos: { x: 4, y: 4 }, defaultSize: { width: 272, height: 400 } },
-    nameRibbon: { label: '캐릭터 이름 리본', defaultPos: { x: 0, y: 0 }, defaultSize: { width: 98, height: 88 } },
+    nameRibbon: { label: '캐릭터 이름 리본', defaultPos: { x: 0, y: 0 }, defaultSize: { width: 142, height: 98 } },
     codeBadge: { label: '카드 코드 배지', defaultPos: { x: 220, y: 2 }, defaultSize: { width: 60, height: 26 } },
     bpBox: { label: 'POWER 삼각형', defaultPos: { x: 155, y: 253 }, defaultSize: { width: 125, height: 105 } },
     brandBox: { label: '브랜드 엠블럼', defaultPos: { x: 0, y: 331 }, defaultSize: { width: 70, height: 75 } },
-    coordRibbon: { label: '코디 이름 리본', defaultPos: { x: 46, y: 350 }, defaultSize: { width: 234, height: 50 } },
-    starsBox: { label: '등급 별', defaultPos: { x: 181, y: 347 }, defaultSize: { width: 97, height: 55 } },
-    specialLabel: { label: 'SPECIAL 글자', defaultPos: { x: 180, y: 360 }, defaultSize: { width: 100, height: 28 } },
+    coordRibbon: { label: '코디 이름 리본', defaultPos: { x: 46, y: 310 }, defaultSize: { width: 260, height: 107 } },
+    starsBox: { label: '등급 별', defaultPos: { x: 171, y: 337 }, defaultSize: { width: 117, height: 75 } },
+    specialLabel: { label: 'SPECIAL 글자', defaultPos: { x: 180, y: 360 }, defaultSize: { width: 100, height: 28 }, rotation: -16 },
     backChar: { label: '뒷면 캐릭터 사진', defaultPos: { x: 0, y: 40 }, defaultSize: { width: 172, height: 364 } }
   };
 
@@ -44,6 +51,20 @@ const ConfigModule = (() => {
   };
   // POWER 삼각형과 등급 별은 원래 색을 유지한다.
   const RECOLOR_EXCLUDE_PARTS = new Set(['bpTriangle', 'stars']);
+  const getElementLayout = (rarity, key, position, size) => {
+    const meta = ELEMENTS_META[key];
+    if (!meta) return { position, size };
+
+    const resolvedPosition = position || meta.defaultPos;
+    const resolvedSize = size || meta.defaultSize;
+    if (rarity === 'SIGN' && key === 'starsBox') {
+      return {
+        position: { ...resolvedPosition, x: resolvedPosition.x - 25, y: resolvedPosition.y - 50 },
+        size: { ...resolvedSize, width: resolvedSize.width + 30, height: resolvedSize.height + 30 }
+      };
+    }
+    return { position: resolvedPosition, size: resolvedSize };
+  };
 
   const RARITY_PRESETS = {};
   Object.keys(CardTypeModule.definitions).forEach((rarity) => {
@@ -66,6 +87,6 @@ const ConfigModule = (() => {
   const getFrontParts = (rarity) => CardTypeModule.getFrontParts(rarity);
   const getFrontBaseRecolorOptions = (base) => CardTypeModule.getFrontBaseRecolorOptions(base);
 
-  return { BASE_COLORS, ELEMENTS_META, MOVABLE_ELEMENTS, RARITY_PRESETS, FRONT_PART_FILES, RIBBON_TEXT_LAYOUT, getFrontSet, getBackVariant, getFrontBase, getFrontParts, getFrontBaseRecolorOptions, RECOLOR_EXCLUDE_PARTS };
+  return { BASE_COLORS, BACK_SONG_IMAGE_WINDOW, ELEMENTS_META, MOVABLE_ELEMENTS, RARITY_PRESETS, FRONT_PART_FILES, RIBBON_TEXT_LAYOUT, getFrontSet, getBackVariant, getFrontBase, getFrontParts, getFrontBaseRecolorOptions, getElementLayout, RECOLOR_EXCLUDE_PARTS };
 })();
 

@@ -120,30 +120,35 @@ const CanvasRenderModule = (() => {
       const el = document.getElementById(`el-${key}`);
       if (!el) return;
       el.classList.toggle('selected-el', state.selectedElement === key);
-      const basePos = state.positions[key];
-      const pos = signMode && key === 'starsBox'
-        ? { ...basePos, x: basePos.x - 25, y: basePos.y - 50 }
-        : basePos;
+      const { position: pos, size } = ConfigModule.getElementLayout(
+        state.rarity,
+        key,
+        state.positions[key],
+        state.sizes[key]
+      );
       if (pos) {
         el.style.left = `${pos.x}px`;
         el.style.top = `${pos.y}px`;
         el.style.right = 'auto';
         el.style.bottom = 'auto';
       }
-      const baseSize = state.sizes[key];
-      const size = signMode && key === 'starsBox'
-        ? { ...baseSize, width: baseSize.width + 30, height: baseSize.height + 30 }
-        : baseSize;
       if (size) {
         el.style.width = `${size.width}px`;
         el.style.height = `${size.height}px`;
       }
+      const rotation = ConfigModule.ELEMENTS_META[key].rotation;
+      el.style.transform = rotation === undefined ? '' : `rotate(${rotation}deg)`;
       el.style.setProperty('--element-color', state.elementColors[key] || 'var(--card-theme)');
     });
 
     const frontImage = document.getElementById('previewCharImg');
     const backImage = document.getElementById('backCharImg');
     const backSongImage = document.getElementById('backSongImage');
+    const songWindow = ConfigModule.BACK_SONG_IMAGE_WINDOW;
+    backSongImage.style.left = `${songWindow.x * 100}%`;
+    backSongImage.style.top = `${songWindow.y * 100}%`;
+    backSongImage.style.width = `${songWindow.width * 100}%`;
+    backSongImage.style.height = `${songWindow.height * 100}%`;
     frontImage.src = state.frontImageSrc || '';
     backImage.src = state.backImageSrc || '';
     backSongImage.src = state.backSongImageSrc || '';

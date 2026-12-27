@@ -6,13 +6,6 @@
 const ExportModule = (() => {
   const K = 800 / 280;          // 카드 좌표(280x408) → 파츠 원본 좌표(800x1166) 배율
   const CW = 800, CH = 1166;    // 출력 카드 1장 크기
-  const SONG_IMAGE_WINDOW = {
-    x: 1128 / 1664,
-    y: 824 / 2426,
-    width: (1613 - 1128) / 1664,
-    height: (1313 - 824) / 2426,
-    radius: 3
-  };
 
   const loadImage = (src) => new Promise((resolve, reject) => {
     if (!src) { resolve(null); return; }
@@ -303,22 +296,22 @@ const ExportModule = (() => {
         if (frontImages.decoration) ctx.drawImage(frontImages.decoration, 0, topY, CW, CH);
 
         if (!frontBase) {
-          [['nameRibbon', 'nameRibbon'], ['codeBadge', 'codeBadge'], ['bpTriangle', 'bpBox'],
-           ['emblem', 'brandBox'], ['coordRibbon', 'coordRibbon'], ['stars', 'starsBox'],
+          [['nameRibbon', 'nameRibbon'], ['codeBadge', 'codeBadge'],
+           ['emblem', 'brandBox'], ['coordRibbon', 'coordRibbon'], ['bpTriangle', 'bpBox'],
+           ['stars', 'starsBox'],
            ['specialLabel', 'specialLabel']].forEach(([imageKey, elementKey]) => {
             const image = frontImages[imageKey];
-            const basePos = P[elementKey], baseSize = S[elementKey];
-            const pos = signMode && elementKey === 'starsBox'
-              ? { ...basePos, x: basePos.x - 42, y: basePos.y - 50 }
-              : basePos;
-            const size = signMode && elementKey === 'starsBox'
-              ? { ...baseSize, width: baseSize.width + 50, height: baseSize.height + 30 }
-              : baseSize;
+            const { position: pos, size } = ConfigModule.getElementLayout(
+              state.rarity,
+              elementKey,
+              P[elementKey],
+              S[elementKey]
+            );
             if (image && pos && size) {
               if (imageKey === 'specialLabel') {
                 ctx.save();
                 ctx.translate(px(pos.x + size.width / 2), topY + px(pos.y + size.height / 2));
-                ctx.rotate(-16 * Math.PI / 180);
+                ctx.rotate(ConfigModule.ELEMENTS_META.specialLabel.rotation * Math.PI / 180);
                 ctx.drawImage(image, -px(size.width / 2), -px(size.height / 2), px(size.width), px(size.height));
                 ctx.restore();
               } else if (imageKey === 'stars' || imageKey === 'bpTriangle') {
@@ -359,11 +352,11 @@ const ExportModule = (() => {
           drawCover(
             ctx,
             backSongImage,
-            CW * SONG_IMAGE_WINDOW.x,
-            CH * SONG_IMAGE_WINDOW.y,
-            CW * SONG_IMAGE_WINDOW.width,
-            CH * SONG_IMAGE_WINDOW.height,
-            SONG_IMAGE_WINDOW.radius
+            CW * ConfigModule.BACK_SONG_IMAGE_WINDOW.x,
+            CH * ConfigModule.BACK_SONG_IMAGE_WINDOW.y,
+            CW * ConfigModule.BACK_SONG_IMAGE_WINDOW.width,
+            CH * ConfigModule.BACK_SONG_IMAGE_WINDOW.height,
+            ConfigModule.BACK_SONG_IMAGE_WINDOW.radius
           );
         }
         if (backChar) {
