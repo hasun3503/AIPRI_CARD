@@ -6,13 +6,6 @@
 const ExportModule = (() => {
   const K = 800 / 280;          // 카드 좌표(280x408) → 파츠 원본 좌표(800x1166) 배율
   const CW = 800, CH = 1166;    // 출력 카드 1장 크기
-  const SONG_IMAGE_WINDOW = {
-    x: 1128 / 1664,
-    y: 824 / 2426,
-    width: (1613 - 1128) / 1664,
-    height: (1313 - 824) / 2426,
-    radius: 3
-  };
 
   const loadImage = (src) => new Promise((resolve, reject) => {
     if (!src) { resolve(null); return; }
@@ -109,48 +102,20 @@ const ExportModule = (() => {
     ctx.restore();
   };
 
-  const drawBpNumber = (ctx, value, position, size) => {
-    const text = String(value || '').trim();
-    if (!text) return;
-    const scale = (coordinate) => coordinate * K;
-
+  const drawBpNumber = async (ctx, value, position, size) => {
     const box = {
       x: position.x + size.width * 0.30,
       y: position.y + size.height * 0.31,
       width: size.width * 0.65,
       height: size.height * 0.31
     };
-    let fontSize = Math.min(22, size.width * 0.2);
-    ctx.save();
-    ctx.font = `900 ${scale(fontSize)}px 'Black Han Sans', sans-serif`;
-    while (ctx.measureText(text).width > scale(box.width) && fontSize > 8) {
-      fontSize = Math.max(8, fontSize - 0.5);
-      ctx.font = `900 ${scale(fontSize)}px 'Black Han Sans', sans-serif`;
-    }
+    const numberImage = BpNumberModule.createSvg(value, box.width, box.height);
+    if (!numberImage) return;
+    const image = await loadImage(BpNumberModule.toDataUrl(numberImage.svg));
 
-    const x = scale(box.x + box.width / 2);
-    const y = scale(box.y + box.height / 2);
-    const gradient = ctx.createLinearGradient(scale(box.x), y, scale(box.x + box.width), y);
-    gradient.addColorStop(0, '#1fbb51');
-    gradient.addColorStop(0.33, '#b47500');
-    gradient.addColorStop(0.66, '#006286');
-    gradient.addColorStop(1, '#2d00b4');
-
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
-    ctx.shadowColor = 'rgba(80, 20, 90, .45)';
-    ctx.shadowBlur = scale(2);
-    ctx.shadowOffsetY = scale(1);
-    ctx.lineWidth = scale(3);
-    ctx.strokeStyle = gradient;
-    ctx.strokeText(text, x, y, scale(box.width));
-    ctx.lineWidth = scale(1);
-    ctx.strokeStyle = '#fff';
-    ctx.strokeText(text, x, y, scale(box.width));
-    ctx.fillStyle = '#fff';
-    ctx.fillText(text, x, y, scale(box.width));
-    ctx.restore();
+    const x = (box.x + (box.width - numberImage.width) / 2) * K;
+    const y = (box.y + (box.height - numberImage.height) / 2) * K;
+    ctx.drawImage(image, x, y, numberImage.width * K, numberImage.height * K);
   };
 
   const drawBackEditableText = (ctx) => {
@@ -203,8 +168,8 @@ const ExportModule = (() => {
 
   const downloadCard = async (side) => {
     const state = StateModule.getState();
-    const frontSet = ConfigModule.getFrontSet(state.rarity);
     const frontBase = ConfigModule.getFrontBase(state.rarity);
+    const frontParts = ConfigModule.getFrontParts(state.rarity);
     const backVar = ConfigModule.getBackVariant(state.rarity);
 
     const canvas = document.createElement('canvas');
@@ -230,11 +195,12 @@ const ExportModule = (() => {
 
       if (side === 'front') {
         const signMode = state.rarity === 'SIGN';
+        const customEmblem = state.emblemMode === 'custom' && state.customEmblemImageSrc;
         const frontSources = signMode
           ? {
-              frame: { src: 'card_parts/front_yellow_sign_frame.png', recolor: true },
+              frame: { src: frontParts.frame, recolor: true },
               stars: {
-                src: `card_parts/${frontSet}_stars.png`,
+                src: frontParts.stars,
                 recolor: true,
                 exclude: true
               }
@@ -248,23 +214,45 @@ const ExportModule = (() => {
               }
             }
           : {
-              frame: { src: `card_parts/${frontSet}_frame.png`, recolor: true },
-              nameRibbon: { src: `card_parts/${frontSet}_nameRibbon.png`, recolor: true },
-              codeBadge: { src: `card_parts/${frontSet}_codeBadge.png`, recolor: true },
-              bpTriangle: {
-                src: `card_parts/${frontSet}_bpTriangle.png`,
-                recolor: true,
-                exclude: ConfigModule.RECOLOR_EXCLUDE_PARTS.has('bpTriangle')
+              frame: { src: frontParts.frame, recolor: true },
+              nameRibbon: frontParts.nameRibbon
+                ? { src: frontParts.nameRibbon, recolor: true }
+                : null,
+              codeBadge: frontParts.codeBadge
+                ? { src: frontParts.codeBadge, recolor: true }
+                : null,
+              bpTriangle: frontParts.bpTriangle
+                ? {
+                    src: frontParts.bpTriangle,
+                    recolor: true,
+                    exclude: ConfigModule.RECOLOR_EXCLUDE_PARTS.has('bpTriangle')
+                  }
+                : null,
+              emblem: {
+                src: customEmblem
+                  ? state.customEmblemImageSrc
+                  : EmblemModule.getAssetPath(state.emblemVariant || EmblemModule.DEFAULT_VARIANT, state.rarity),
+                recolor: !customEmblem,
+                exclude: Boolean(customEmblem)
               },
-              emblem: { src: `card_parts/${frontSet}_emblem.png`, recolor: true },
-              coordRibbon: { src: `card_parts/${frontSet}_coordRibbon.png`, recolor: true },
-              stars: {
-                src: `card_parts/${frontSet}_stars.png`,
-                recolor: true,
-                exclude: ConfigModule.RECOLOR_EXCLUDE_PARTS.has('stars')
-              }
+              coordRibbon: frontParts.coordRibbon
+                ? { src: frontParts.coordRibbon, recolor: true }
+                : null,
+              stars: frontParts.stars
+                ? {
+                    src: frontParts.stars,
+                    recolor: true,
+                    exclude: ConfigModule.RECOLOR_EXCLUDE_PARTS.has('stars')
+                  }
+                : null,
+              specialLabel: frontParts.specialLabel
+                ? { src: frontParts.specialLabel, recolor: true, exclude: true }
+                : null,
+              decoration: frontParts.decoration
+                ? { src: frontParts.decoration, recolor: true }
+                : null
             };
-        const imageEntries = Object.entries(frontSources).filter(([, entry]) => entry);
+        const imageEntries = Object.entries(frontSources).filter(([, entry]) => entry && entry.src);
         const frontImages = Object.fromEntries(await Promise.all(imageEntries.map(async ([key, entry]) => {
           const image = entry.recolor
             ? await loadThemedImage(entry.src, state.frontTheme, entry.options || { exclude: entry.exclude })
@@ -276,23 +264,48 @@ const ExportModule = (() => {
         if (frontChar) {
           drawContain(ctx, frontChar, px(P.charImg.x), px(P.charImg.y), px(S.charImg.width), px(S.charImg.height));
         }
-        ctx.drawImage(frontImages.frame, 0, topY, CW, CH);
+        if (frontImages.frame) ctx.drawImage(frontImages.frame, 0, topY, CW, CH);
+        if (frontImages.decoration) ctx.drawImage(frontImages.decoration, 0, topY, CW, CH);
 
         if (!frontBase) {
-          [['nameRibbon', 'nameRibbon'], ['codeBadge', 'codeBadge'], ['bpTriangle', 'bpBox'],
-           ['emblem', 'brandBox'], ['coordRibbon', 'coordRibbon'], ['stars', 'starsBox']].forEach(([imageKey, elementKey]) => {
+          [['nameRibbon', 'nameRibbon'], ['codeBadge', 'codeBadge'],
+           ['coordRibbon', 'coordRibbon'], ['bpTriangle', 'bpBox'],
+           ['stars', 'starsBox'],
+           ['specialLabel', 'specialLabel']].forEach(([imageKey, elementKey]) => {
             const image = frontImages[imageKey];
-            const basePos = P[elementKey], baseSize = S[elementKey];
-            const pos = signMode && elementKey === 'starsBox'
-              ? { ...basePos, x: basePos.x - 42, y: basePos.y - 50 }
-              : basePos;
-            const size = signMode && elementKey === 'starsBox'
-              ? { ...baseSize, width: baseSize.width + 50, height: baseSize.height + 30 }
-              : baseSize;
+            const { position: pos, size } = ConfigModule.getElementLayout(
+              elementKey,
+              P[elementKey],
+              S[elementKey]
+            );
             if (image && pos && size) {
-              ctx.drawImage(image, px(pos.x), topY + px(pos.y), px(size.width), px(size.height));
+              if (imageKey === 'specialLabel') {
+                ctx.save();
+                ctx.translate(px(pos.x + size.width / 2), topY + px(pos.y + size.height / 2));
+                ctx.rotate(ConfigModule.ELEMENTS_META.specialLabel.rotation * Math.PI / 180);
+                ctx.drawImage(image, -px(size.width / 2), -px(size.height / 2), px(size.width), px(size.height));
+                ctx.restore();
+              } else if (imageKey === 'stars' || imageKey === 'bpTriangle') {
+                drawContain(ctx, image, px(pos.x), topY + px(pos.y), px(size.width), px(size.height));
+              } else {
+                ctx.drawImage(image, px(pos.x), topY + px(pos.y), px(size.width), px(size.height));
+              }
             }
           });
+        }
+        if (!frontBase && frontImages.emblem) {
+          const { position, size } = ConfigModule.getElementLayout(
+            'brandBox',
+            P.brandBox,
+            S.brandBox
+          );
+          ctx.drawImage(
+            frontImages.emblem,
+            px(position.x),
+            topY + px(position.y),
+            px(size.width),
+            px(size.height)
+          );
         }
         if (!signMode) {
           if (document.fonts && document.fonts.ready) await document.fonts.ready;
@@ -300,7 +313,7 @@ const ExportModule = (() => {
           drawRibbonText(ctx, state.coord, ConfigModule.RIBBON_TEXT_LAYOUT.coord);
         }
         if (!signMode) {
-          drawBpNumber(
+          await drawBpNumber(
             ctx,
             state.bp,
             P.bpBox || ConfigModule.ELEMENTS_META.bpBox.defaultPos,
@@ -316,24 +329,26 @@ const ExportModule = (() => {
           : 'card_parts/back_front_star4.png';
         const backTheme = state.colorLink ? state.frontTheme : state.backTheme;
         const backFrontOverlay = await loadThemedImage(backFrontSrc, backTheme);
-        const backLogoOverlay = await loadThemedImage('card_parts/back_logo_2,3,4star.png', backTheme);
+        const backLogoOverlay = state.backLogoVisible === false
+          ? null
+          : await loadThemedImage('card_parts/back_logo_2,3,4star.png', backTheme);
         ctx.drawImage(backImage, 0, topY, CW, CH);
         if (backSongImage) {
           drawCover(
             ctx,
             backSongImage,
-            CW * SONG_IMAGE_WINDOW.x,
-            CH * SONG_IMAGE_WINDOW.y,
-            CW * SONG_IMAGE_WINDOW.width,
-            CH * SONG_IMAGE_WINDOW.height,
-            SONG_IMAGE_WINDOW.radius
+            CW * ConfigModule.BACK_SONG_IMAGE_WINDOW.x,
+            CH * ConfigModule.BACK_SONG_IMAGE_WINDOW.y,
+            CW * ConfigModule.BACK_SONG_IMAGE_WINDOW.width,
+            CH * ConfigModule.BACK_SONG_IMAGE_WINDOW.height,
+            ConfigModule.BACK_SONG_IMAGE_WINDOW.radius
           );
         }
         if (backChar) {
           drawContain(ctx, backChar, px(P.backChar.x), topY + px(P.backChar.y), px(S.backChar.width), px(S.backChar.height));
         }
         ctx.drawImage(backFrontOverlay, 0, topY, CW, CH);
-        ctx.drawImage(backLogoOverlay, 0, topY, CW, CH);
+        if (backLogoOverlay) ctx.drawImage(backLogoOverlay, 0, topY, CW, CH);
         if (document.fonts && document.fonts.ready) await document.fonts.ready;
         drawBackEditableText(ctx);
       } else {

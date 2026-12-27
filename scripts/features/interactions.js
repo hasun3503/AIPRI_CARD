@@ -208,6 +208,34 @@ const InteractionModule = (() => {
     bindImageInput('fileInputFront', 'frontImageSrc');
     bindImageInput('fileInputBack', 'backImageSrc');
     bindImageInput('fileInputSong', 'backSongImageSrc');
+    document.getElementById('fileInputEmblem').addEventListener('change', (event) => {
+      const input = event.currentTarget;
+      const file = input.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        window.alert('이미지 파일(PNG, JPG, WEBP)만 올릴 수 있어요.');
+        input.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result !== 'string') {
+          window.alert('이미지를 읽지 못했어요. 다른 파일을 선택해 주세요.');
+          input.value = '';
+          return;
+        }
+        StateModule.setState({
+          emblemMode: 'custom',
+          customEmblemImageSrc: reader.result
+        });
+        input.value = '';
+      };
+      reader.onerror = () => {
+        window.alert('이미지를 읽지 못했어요. 다른 파일을 선택해 주세요.');
+        input.value = '';
+      };
+      reader.readAsDataURL(file);
+    });
 
     const themeButton = document.getElementById('btnTheme');
     const applyTheme = (theme) => {

@@ -2,7 +2,7 @@
  * Rarity-specific front/back assets, recolor protection, and starter presets.
  */
 const CardTypeModule = (() => {
-  const powerProtection = {
+  const powerProtectionSpecial = {
     protectedRects: [[580, 790, 730, 832], [660, 922, 720, 962]],
     protectedLines: [
       [510, 795, 798, 824, 8],
@@ -11,26 +11,9 @@ const CardTypeModule = (() => {
     ]
   };
   const frontBaseRecolorOptions = {
-    front_2star: {
-      tol: 180,
-      ...powerProtection,
-      protectedPolygons: [
-        [[635, 1062], [629, 1077], [600, 1067], [692, 1091], [663, 1122], [632, 1117], [619, 1153], [605, 1124], [570, 1130], [589, 1104]],
-        [[656, 1039], [687, 1064], [729, 1052], [718, 1084], [758, 1118], [717, 1111], [701, 1156], [684, 1119], [646, 1104], [672, 1082]]
-      ]
-    },
-    front_3star: {
-      tol: 180,
-      ...powerProtection,
-      protectedPolygons: [
-        [[583, 1070], [601, 1091], [627, 1081], [619, 1104], [633, 1128], [605, 1123], [590, 1155], [578, 1127], [542, 1134], [563, 1106]],
-        [[632, 1054], [655, 1075], [684, 1064], [674, 1087], [697, 1118], [667, 1113], [651, 1151], [639, 1118], [609, 1110], [628, 1084]],
-        [[676, 1029], [706, 1052], [746, 1043], [734, 1076], [769, 1112], [731, 1103], [713, 1155], [697, 1116], [663, 1103], [683, 1074]]
-      ]
-    },
     front_special: {
       tol: 180,
-      ...powerProtection,
+      ...powerProtectionSpecial,
       preserveColorRegions: [
         { bounds: [510, 905, 784, 1156], background: [240, 160, 0], distance: 45 },
         { bounds: [510, 945, 789, 1046], background: [240, 160, 0], distance: 45 }
@@ -41,10 +24,14 @@ const CardTypeModule = (() => {
 
   const definitions = {
     '2': {
-      frontSet: 'front_black',
+      frontParts: {
+        frame: 'star2_background.png',
+        decoration: 'star2,3_backgound.png',
+        bpTriangle: 'star2,3_front_bp_triangle.png',
+        stars: 'star2.png'
+      },
       backVariant: 'blue',
-      frontBase: 'front_2star',
-      frontBaseRecolorOptions: frontBaseRecolorOptions.front_2star,
+      frontBase: null,
       preset: {
         rarity: '2',
         starsText: '★★',
@@ -59,10 +46,14 @@ const CardTypeModule = (() => {
       }
     },
     '3': {
-      frontSet: 'front_pink',
+      frontParts: {
+        frame: 'front_yellow_frame.png',
+        decoration: 'star2,3_backgound.png',
+        bpTriangle: 'star2,3_front_bp_triangle.png',
+        stars: 'star3.png'
+      },
       backVariant: 'blue',
-      frontBase: 'front_3star',
-      frontBaseRecolorOptions: frontBaseRecolorOptions.front_3star,
+      frontBase: null,
       preset: {
         rarity: '3',
         starsText: '★★★',
@@ -78,6 +69,14 @@ const CardTypeModule = (() => {
     },
     '4': {
       frontSet: 'front_yellow',
+      frontParts: {
+        frame: 'front_yellow_frame.png',
+        nameRibbon: 'front_yellow_nameRibbon.png',
+        codeBadge: 'front_yellow_codeBadge.png',
+        bpTriangle: 'front_yellow_bpTriangle.png',
+        coordRibbon: 'front_yellow_coordRibbon.png',
+        stars: 'star4.png'
+      },
       backVariant: 'purple',
       frontBase: null,
       preset: {
@@ -94,10 +93,14 @@ const CardTypeModule = (() => {
       }
     },
     'SP': {
-      frontSet: 'front_black',
+      frontParts: {
+        frame: 'front_yellow_frame.png',
+        decoration: 'star2,3_backgound.png',
+        bpTriangle: 'star2,3_front_bp_triangle.png',
+        specialLabel: 'special_stars.png'
+      },
       backVariant: 'purple',
-      frontBase: 'front_special',
-      frontBaseRecolorOptions: frontBaseRecolorOptions.front_special,
+      frontBase: null,
       preset: {
         rarity: 'SP',
         starsText: 'SPECIAL',
@@ -113,6 +116,10 @@ const CardTypeModule = (() => {
     },
     'SIGN': {
       frontSet: 'front_yellow',
+      frontParts: {
+        frame: 'front_yellow_frame.png',
+        stars: 'star4.png'
+      },
       backVariant: 'purple',
       frontBase: null,
       preset: {
@@ -135,5 +142,12 @@ const CardTypeModule = (() => {
     return rarity ? definitions[rarity].frontBaseRecolorOptions || {} : {};
   };
 
-  return { definitions, getFrontBaseRecolorOptions };
+  const getFrontParts = (rarity) => {
+    const card = definitions[rarity];
+    if (!card || !card.frontParts) return {};
+    return Object.fromEntries(Object.entries(card.frontParts)
+      .map(([part, image]) => [part, image ? `card_parts/${image}` : null]));
+  };
+
+  return { definitions, getFrontBaseRecolorOptions, getFrontParts };
 })();
