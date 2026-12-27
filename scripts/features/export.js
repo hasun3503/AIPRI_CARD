@@ -43,20 +43,22 @@ const ExportModule = (() => {
     ctx.restore();
   };
 
-  const drawRibbonText = (ctx, text, layout) => {
+  const drawRibbonText = (ctx, text, layout, rarity, position, textStyle) => {
     const value = String(text || '').trim();
     if (!value) return;
 
-    let fontSize = layout.fontSize;
+    const effectiveLayout = { ...layout, ...textStyle };
+    let fontSize = effectiveLayout.fontSize;
     const setFont = () => {
       ctx.font = `900 ${fontSize}px 'Jua', 'Gulim', '굴림', sans-serif`;
+      ctx.letterSpacing = '2px';
     };
     setFont();
     let characters = Array.from(value);
     let widths = characters.map((character) => ctx.measureText(character).width);
     let totalWidth = widths.reduce((sum, width) => sum + width, 0);
-    while (totalWidth > layout.width && fontSize > layout.minFontSize) {
-      fontSize = Math.max(layout.minFontSize, fontSize - 0.5);
+    while (totalWidth > effectiveLayout.width && fontSize > effectiveLayout.minFontSize) {
+      fontSize = Math.max(effectiveLayout.minFontSize, fontSize - 0.5);
       setFont();
       widths = characters.map((character) => ctx.measureText(character).width);
       totalWidth = widths.reduce((sum, width) => sum + width, 0);
@@ -64,29 +66,31 @@ const ExportModule = (() => {
 
     ctx.save();
     ctx.scale(K, K);
+    const textPosition = position || { x: layout.x, y: layout.y };
     ctx.translate(
-      layout.x + layout.width / 2,
-      layout.y + layout.height / 2
+      textPosition.x + layout.width / 2,
+      textPosition.y + layout.height / 2
     );
-    ctx.rotate(layout.angle * Math.PI / 180);
+    ctx.rotate(effectiveLayout.angle * Math.PI / 180);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = rarity === '4' ? '#FFEC47' : '#ffffff';
     ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 0.5;
+    ctx.lineWidth = rarity === '4' ? 3.2 : 0.5;
     ctx.lineJoin = 'round';
-    ctx.shadowColor = 'rgba(0, 0, 0, .7)';
-    ctx.shadowBlur = 2;
-    ctx.shadowOffsetY = 1;
+    ctx.shadowColor = rarity === '4' ? 'rgba(80, 45, 0, .55)' : 'rgba(0, 0, 0, .7)';
+    ctx.shadowBlur = rarity === '4' ? 1.5 : 2;
+    ctx.shadowOffsetX = rarity === '4' ? 1 : 0;
+    ctx.shadowOffsetY = rarity === '4' ? 2 : 1;
 
-    if (layout.curve) {
+    if (effectiveLayout.curve) {
       let cursor = -totalWidth / 2;
       characters.forEach((character, index) => {
         const width = widths[index];
         const t = totalWidth ? (cursor + width / 2 + totalWidth / 2) / totalWidth : 0.5;
-        const curveHeight = layout.curve * totalWidth;
+        const curveHeight = effectiveLayout.curve * totalWidth;
         const yOffset = -4 * curveHeight * t * (1 - t);
-        const tangent = Math.atan(4 * layout.curve * (2 * t - 1));
+        const tangent = Math.atan(4 * effectiveLayout.curve * (2 * t - 1));
         ctx.save();
         ctx.translate(cursor + width / 2, yOffset);
         ctx.rotate(tangent);
@@ -96,20 +100,20 @@ const ExportModule = (() => {
         cursor += width;
       });
     } else {
-      ctx.strokeText(value, 0, 0, layout.width);
-      ctx.fillText(value, 0, 0, layout.width);
+      ctx.strokeText(value, 0, 0, effectiveLayout.width);
+      ctx.fillText(value, 0, 0, effectiveLayout.width);
     }
     ctx.restore();
   };
 
-  const drawBpNumber = async (ctx, value, position, size) => {
+  const drawBpNumber = async (ctx, value, position, size, rarity) => {
     const box = {
       x: position.x + size.width * 0.30,
       y: position.y + size.height * 0.31,
       width: size.width * 0.65,
       height: size.height * 0.31
     };
-    const numberImage = BpNumberModule.createSvg(value, box.width, box.height);
+    const numberImage = BpNumberModule.createSvg(value, box.width, box.height, rarity);
     if (!numberImage) return;
     const image = await loadImage(BpNumberModule.toDataUrl(numberImage.svg));
 
@@ -311,15 +315,30 @@ const ExportModule = (() => {
         }
         if (!signMode) {
           if (document.fonts && document.fonts.ready) await document.fonts.ready;
-          drawRibbonText(ctx, state.name, ConfigModule.RIBBON_TEXT_LAYOUT.name);
-          drawRibbonText(ctx, state.coord, ConfigModule.RIBBON_TEXT_LAYOUT.coord);
+          drawRibbonText(
+            ctx,
+            state.name,
+            ConfigModule.RIBBON_TEXT_LAYOUT.name,
+            state.rarity,
+            P.nameText || ConfigModule.ELEMENTS_META.nameText.defaultPos,
+            state.ribbonTextStyles?.name
+          );
+          drawRibbonText(
+            ctx,
+            state.coord,
+            ConfigModule.RIBBON_TEXT_LAYOUT.coord,
+            state.rarity,
+            P.coordText || ConfigModule.ELEMENTS_META.coordText.defaultPos,
+            state.ribbonTextStyles?.coord
+          );
         }
         if (!signMode) {
           await drawBpNumber(
             ctx,
             state.bp,
             P.bpBox || ConfigModule.ELEMENTS_META.bpBox.defaultPos,
-            S.bpBox || ConfigModule.ELEMENTS_META.bpBox.defaultSize
+            S.bpBox || ConfigModule.ELEMENTS_META.bpBox.defaultSize,
+            state.rarity
           );
         }
       } else if (side === 'back') {

@@ -14,8 +14,8 @@ const InteractionModule = (() => {
       const target = e.target.closest('.draggable-el');
       if (!target) return;
       const elKey = target.dataset.el;
-      // [요구사항] 사용자가 넣는 사진(앞면/뒷면 캐릭터)만 이동 허용
-      //   기본 틀 파츠(리본·배지·엠블럼·별 등)는 전부 고정
+      // 사진과 리본 글씨 블록만 이동 허용
+      // 기본 틀 파츠(리본 이미지·배지·엠블럼·별 등)는 전부 고정
       if (!ConfigModule.MOVABLE_ELEMENTS.has(elKey)) return;
       StateModule.setState({ selectedElement: elKey });
 

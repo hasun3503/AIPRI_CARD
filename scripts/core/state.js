@@ -38,6 +38,18 @@ const StateModule = (() => {
       brandName: p.brandName,
       brandIcon: p.brandIcon,
       song: p.song,
+      ribbonTextStyles: {
+        name: {
+          fontSize: ConfigModule.RIBBON_TEXT_LAYOUT.name.fontSize,
+          angle: ConfigModule.RIBBON_TEXT_LAYOUT.name.angle,
+          curve: ConfigModule.RIBBON_TEXT_LAYOUT.name.curve
+        },
+        coord: {
+          fontSize: ConfigModule.RIBBON_TEXT_LAYOUT.coord.fontSize,
+          angle: ConfigModule.RIBBON_TEXT_LAYOUT.coord.angle,
+          curve: ConfigModule.RIBBON_TEXT_LAYOUT.coord.curve
+        }
+      },
       frontImageSrc: '',
       backImageSrc: '',
       backSongImageSrc: '',
@@ -96,6 +108,30 @@ const StateModule = (() => {
     notify();
   };
 
+  const updateRibbonTextStyle = (key, property, value) => {
+    if (!['name', 'coord'].includes(key) ||
+      !['fontSize', 'angle', 'curve'].includes(property)) return;
+    const numericValue = Number(value);
+    if (!Number.isFinite(numericValue)) return;
+    const limits = {
+      fontSize: [6, 40],
+      angle: [-180, 180],
+      curve: [-0.15, 0.15]
+    };
+    const [min, max] = limits[property];
+    const normalizedValue = Math.min(max, Math.max(min, numericValue));
+    const currentStyle = state.ribbonTextStyles?.[key] ||
+      ConfigModule.RIBBON_TEXT_LAYOUT[key];
+    state.ribbonTextStyles = {
+      ...state.ribbonTextStyles,
+      [key]: {
+        ...currentStyle,
+        [property]: normalizedValue
+      }
+    };
+    notify();
+  };
+
   const updateElementColor = (elKey, color) => {
     state.elementColors = { ...state.elementColors, [elKey]: color };
     notify();
@@ -129,6 +165,6 @@ const StateModule = (() => {
     notify();
   };
 
-  return { subscribe, getState, setState, setTheme, setColorLink, updatePosition, updateElementSize, updateElementColor, resetPositions, applyRarityPreset, resetAll };
+  return { subscribe, getState, setState, setTheme, setColorLink, updatePosition, updateElementSize, updateRibbonTextStyle, updateElementColor, resetPositions, applyRarityPreset, resetAll };
 })();
 

@@ -6,7 +6,9 @@
 const CanvasRenderModule = (() => {
   let renderToken = 0;   // 비동기 리컬러 결과가 뒤늦게 덮어쓰지 않도록 하는 토큰
   const ribbonMeasureContext = document.createElement('canvas').getContext('2d');
-  const ribbonFont = (fontSize) => `900 ${fontSize}px 'Jua', 'Gulim', '굴림', sans-serif`;
+  const ribbonFont = (fontSize, rarity) => rarity === '4'
+    ? `900 ${fontSize}px "Montserrat", "Noto Sans KR", "Noto Sans JP", sans-serif`
+    : `900 ${fontSize}px 'Jua', 'Gulim', '굴림', sans-serif`;
   const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
     '&': '&amp;',
     '<': '&lt;',
@@ -15,13 +17,14 @@ const CanvasRenderModule = (() => {
     "'": '&#39;'
   })[character]);
 
-  const getRibbonMetrics = (text, layout) => {
+  const getRibbonMetrics = (text, layout, rarity) => {
     const characters = Array.from(text);
     let fontSize = layout.fontSize;
     let widths = [];
     let totalWidth = 0;
     const measure = () => {
-      ribbonMeasureContext.font = ribbonFont(fontSize);
+      ribbonMeasureContext.font = ribbonFont(fontSize, rarity);
+      ribbonMeasureContext.letterSpacing = '2px';
       widths = characters.map((character) => ribbonMeasureContext.measureText(character).width);
       totalWidth = widths.reduce((sum, width) => sum + width, 0);
     };
@@ -37,29 +40,51 @@ const CanvasRenderModule = (() => {
     document.documentElement.style.setProperty('--card-theme', state.frontTheme || '#F04E8A');
   };
 
-  const setRibbonText = (element, text, layout) => {
+  const setRibbonText = (element, text, layout, rarity, position, textStyle) => {
     const value = String(text || '');
+    const effectiveLayout = { ...layout, ...textStyle };
+    const align = layout.align || 'center';
+    const textPosition = position || { x: layout.x, y: layout.y };
     element.dataset.text = value;
-    element.style.left = `${layout.x}px`;
-    element.style.top = `${layout.y}px`;
+    element.style.left = `${textPosition.x}px`;
+    element.style.top = `${textPosition.y}px`;
     element.style.width = `${layout.width}px`;
     element.style.height = `${layout.height}px`;
-    element.style.transform = `rotate(${layout.angle}deg)`;
+    element.style.padding = '0';
+    element.style.letterSpacing = '1px';
+    element.style.justifyContent = align === 'right'
+      ? 'flex-end'
+      : align === 'left'
+        ? 'flex-start'
+        : 'center';
+    element.style.textAlign = align;
+    element.style.transform = `rotate(${effectiveLayout.angle}deg) scaleY(1.12)`;
+    const isStar4 = rarity === '4';
+    element.style.color = isStar4 ? '#FFEC47' : '#FFFFFF';
+    element.style.webkitTextStroke = isStar4 ? '3.5px #FFFFFF' : '';
+    element.style.paintOrder = isStar4 ? 'stroke fill' : '';
+    element.style.textShadow = isStar4
+      ? '1px 2px 1px rgba(80, 45, 0, .55), 0 0 1px rgba(255, 255, 255, .9)'
+      : '';
 
     const renderText = () => {
       const currentText = element.dataset.text || '';
-      if (layout.curve) {
+      if (effectiveLayout.curve) {
         element.replaceChildren();
-        const { characters, fontSize, widths, totalWidth } = getRibbonMetrics(currentText, layout);
+        const { characters, fontSize, widths, totalWidth } = getRibbonMetrics(currentText, effectiveLayout, rarity);
         element.style.fontSize = `${fontSize}px`;
         let cursor = 0;
-        const startX = (layout.width - totalWidth) / 2;
+        const startX = align === 'right'
+          ? layout.width - totalWidth
+          : align === 'left'
+            ? 0
+            : (layout.width - totalWidth) / 2;
         characters.forEach((character, index) => {
           const width = widths[index];
           const t = totalWidth ? (cursor + width / 2) / totalWidth : 0.5;
-          const curveHeight = layout.curve * totalWidth;
+          const curveHeight = effectiveLayout.curve * totalWidth;
           const yOffset = -4 * curveHeight * t * (1 - t);
-          const tangent = Math.atan(4 * layout.curve * (2 * t - 1)) * 180 / Math.PI;
+          const tangent = Math.atan(4 * effectiveLayout.curve * (2 * t - 1)) * 180 / Math.PI;
           const span = document.createElement('span');
           span.className = 'ribbon-text-char';
           span.textContent = character;
@@ -72,7 +97,7 @@ const CanvasRenderModule = (() => {
         return;
       }
       element.textContent = currentText;
-      let fontSize = layout.fontSize;
+      let fontSize = effectiveLayout.fontSize;
       element.style.fontSize = `${fontSize}px`;
       while (element.scrollWidth > element.clientWidth && fontSize > layout.minFontSize) {
         fontSize = Math.max(layout.minFontSize, fontSize - 0.5);
@@ -83,14 +108,14 @@ const CanvasRenderModule = (() => {
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderText);
   };
 
-  const setBpNumber = (element, value, position, size) => {
+  const setBpNumber = (element, value, position, size, rarity) => {
     element.style.left = `${position.x + size.width * 0.30}px`;
     element.style.top = `${position.y + size.height * 0.31}px`;
     element.style.width = `${size.width * 0.65}px`;
     element.style.height = `${size.height * 0.31}px`;
 
     const renderText = () => {
-      const svg = BpNumberModule.createSvg(value, element.clientWidth, element.clientHeight);
+      const svg = BpNumberModule.createSvg(value, element.clientWidth, element.clientHeight, rarity);
       element.innerHTML = svg ? svg.svg : '';
     };
     renderText();
@@ -154,13 +179,32 @@ const CanvasRenderModule = (() => {
     backSongImage.hidden = !state.backSongImageSrc;
     document.getElementById('el-charImg').classList.toggle('has-image', Boolean(state.frontImageSrc));
     document.getElementById('el-backChar').classList.toggle('has-image', Boolean(state.backImageSrc));
-    setRibbonText(document.getElementById('frontNameRibbonText'), state.name, ConfigModule.RIBBON_TEXT_LAYOUT.name);
-    setRibbonText(document.getElementById('frontCoordRibbonText'), state.coord, ConfigModule.RIBBON_TEXT_LAYOUT.coord);
+    const nameTextElement = document.getElementById('frontNameRibbonText');
+    const coordTextElement = document.getElementById('frontCoordRibbonText');
+    setRibbonText(
+      nameTextElement,
+      state.name,
+      ConfigModule.RIBBON_TEXT_LAYOUT.name,
+      state.rarity,
+      state.positions.nameText || ConfigModule.ELEMENTS_META.nameText.defaultPos,
+      state.ribbonTextStyles?.name
+    );
+    setRibbonText(
+      coordTextElement,
+      state.coord,
+      ConfigModule.RIBBON_TEXT_LAYOUT.coord,
+      state.rarity,
+      state.positions.coordText || ConfigModule.ELEMENTS_META.coordText.defaultPos,
+      state.ribbonTextStyles?.coord
+    );
+    nameTextElement.classList.toggle('selected-el', state.selectedElement === 'nameText');
+    coordTextElement.classList.toggle('selected-el', state.selectedElement === 'coordText');
     setBpNumber(
       document.getElementById('bpNumberText'),
       state.bp,
       state.positions.bpBox || ConfigModule.ELEMENTS_META.bpBox.defaultPos,
-      state.sizes.bpBox || ConfigModule.ELEMENTS_META.bpBox.defaultSize
+      state.sizes.bpBox || ConfigModule.ELEMENTS_META.bpBox.defaultSize,
+      state.rarity
     );
 
     // ---------------- 앞면 ----------------
@@ -380,6 +424,8 @@ const CanvasRenderModule = (() => {
     } else if (tab === 'size') {
       const fs = state.sizes.charImg || { width: 272, height: 400 };
       const bs = state.sizes.backChar || { width: 172, height: 364 };
+      const nameStyle = state.ribbonTextStyles?.name || ConfigModule.RIBBON_TEXT_LAYOUT.name;
+      const coordStyle = state.ribbonTextStyles?.coord || ConfigModule.RIBBON_TEXT_LAYOUT.coord;
       const sizeRow = (label, key, sz) => `
         <div class="theme-row">
           <span class="theme-label">${label}</span>
@@ -390,6 +436,22 @@ const CanvasRenderModule = (() => {
           <label class="control-label">세로
             <input class="input-sm" type="number" min="16" max="900" value="${Math.round(sz.height)}"
               onchange="StateModule.updateElementSize('${key}', 'height', Math.max(16, Number(this.value)))">
+          </label>
+        </div>`;
+      const ribbonStyleRow = (label, key, style) => `
+        <div class="theme-row">
+          <span class="theme-label">${label}</span>
+          <label class="control-label">글씨 크기
+            <input class="input-sm" type="number" min="6" max="40" step="0.5" value="${style.fontSize}"
+              onchange="StateModule.updateRibbonTextStyle('${key}', 'fontSize', Number(this.value))">
+          </label>
+          <label class="control-label">각도
+            <input class="input-sm" type="number" min="-180" max="180" step="1" value="${style.angle}"
+              onchange="StateModule.updateRibbonTextStyle('${key}', 'angle', Number(this.value))">
+          </label>
+          <label class="control-label">둥근 정도
+            <input class="input-sm" type="number" min="-0.15" max="0.15" step="0.001" value="${style.curve}"
+              onchange="StateModule.updateRibbonTextStyle('${key}', 'curve', Number(this.value))">
           </label>
         </div>`;
       drawer.innerHTML = `
@@ -404,6 +466,8 @@ const CanvasRenderModule = (() => {
           </label>
           ${sizeRow('앞면 사진', 'charImg', fs)}
           ${sizeRow('뒷면 사진', 'backChar', bs)}
+          ${ribbonStyleRow('위 리본 글씨', 'name', nameStyle)}
+          ${ribbonStyleRow('아래 리본 글씨', 'coord', coordStyle)}
         </div>
       `;
     } else if (tab === 'position') {
