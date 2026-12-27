@@ -177,6 +177,7 @@
     transform-origin: center center;
     pointer-events: none;
   }
+  .ribbon-text.draggable-el { pointer-events: auto; }
 
   .bp-number-text {
     position: absolute;

@@ -26,18 +26,20 @@ const ConfigModule = (() => {
     bpBox: { label: 'POWER 삼각형', defaultPos: { x: 155, y: 253 }, defaultSize: { width: 125, height: 105 } },
     brandBox: { label: '브랜드 엠블럼', defaultPos: { x: 0, y: 331 }, defaultSize: { width: 70, height: 75 } },
     coordRibbon: { label: '코디 이름 리본', defaultPos: { x: 46, y: 310 }, defaultSize: { width: 260, height: 107 } },
+    nameText: { label: '위 리본 글씨', defaultPos: { x: -35, y: 4 }, defaultSize: { width: 142, height: 35 } },
+    coordText: { label: '아래 리본 글씨', defaultPos: { x: 41, y: 338 }, defaultSize: { width: 242, height: 54 } },
     starsBox: { label: '등급 별', defaultPos: { x: 171, y: 337 }, defaultSize: { width: 117, height: 75 } },
     specialLabel: { label: 'SPECIAL 글자', defaultPos: { x: 180, y: 350 }, defaultSize: { width: 109, height: 38 }, rotation: -22 },
     backChar: { label: '뒷면 캐릭터 사진', defaultPos: { x: 0, y: 40 }, defaultSize: { width: 172, height: 364 } }
   };
 
-  // 사용자가 이동/편집할 수 있는 요소 (앞면·뒷면 캐릭터 사진만)
-  // → 나머지 기본 틀 파츠(리본·배지·엠블럼·별·프레임)는 전부 고정
-  const MOVABLE_ELEMENTS = new Set(['charImg', 'backChar']);
+  // 사용자가 이동할 수 있는 요소 (사진과 리본 글씨 블록)
+  // → 나머지 기본 틀 파츠(리본 이미지·배지·엠블럼·별·프레임)는 전부 고정
+  const MOVABLE_ELEMENTS = new Set(['charImg', 'backChar', 'nameText', 'coordText']);
 
   const RIBBON_TEXT_LAYOUT = {
-    name: { x: -12, y: 8, width: 104, height: 22, angle: -30, fontSize: 14, minFontSize: 7 },
-    coord: { x: 88, y: 355, width: 142, height: 24, angle: -13, curve: -0.03, fontSize: 15, minFontSize: 7 }
+    name: { x: -35, y: 4, width: 142, height: 35, angle: -33, curve: 0.02, fontSize: 14, minFontSize: 7, align: 'center' },
+    coord: { x: 41, y: 338, width: 242, height: 54, angle: -13, curve: -0.039, fontSize: 11, minFontSize: 7 }
   };
   // 앞면 파츠 접미사 → 프레임 파일 매핑
   const FRONT_PART_FILES = {

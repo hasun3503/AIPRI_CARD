@@ -40,7 +40,7 @@ const BpNumberModule = (() => {
   const normalizeValue = (value) =>
     String(value == null ? '' : value).replace(/[^0-9]/g, '').slice(0, 6);
 
-  const createSvg = (value, maxWidth, maxHeight) => {
+  const createSvg = (value, maxWidth, maxHeight, rarity) => {
     const digits = normalizeValue(value);
     if (!digits) return null;
 
@@ -50,7 +50,7 @@ const BpNumberModule = (() => {
     let totalWidth = 0;
     Array.from(digits).forEach((digit, index) => {
       const glyph = GLYPHS[digit];
-      items.push({ glyph, x: totalWidth });
+      items.push({ digit, glyph, x: totalWidth });
       totalWidth += glyph.w + (index < digits.length - 1 ? gap : 0);
     });
 
@@ -61,25 +61,27 @@ const BpNumberModule = (() => {
 
     const width = viewWidth * scale;
     const height = viewHeight * scale;
+    const innerStroke = rarity === '4' ? '#ffd76a' : '#ffffff';
     const stops = COLOR_STOPS.map(([offset, color]) =>
       `<stop offset="${offset}" stop-color="${color}"/>`
     ).join('');
     const gradients = [];
     const outerStrokes = [];
     const innerStrokes = [];
-    items.forEach(({ glyph, x }) => {
+    items.forEach(({ digit, glyph, x }) => {
       const gradientId = `bpNumberGradient${++gradientSequence}`;
       gradients.push(
         `<linearGradient id="${gradientId}" gradientUnits="userSpaceOnUse" x1="${-x}" y1="0" x2="${totalWidth - x}" y2="0">${stops}</linearGradient>`
       );
-      const paths = glyph.paths.map((path) =>
-        `<path d="${path}" transform="translate(${x}, 0)"/>`
-      ).join('');
+      const paths = glyph.paths.map((path, pathIndex) => {
+        if (rarity === '4' && digit === '0' && pathIndex === 1) return '';
+        return `<path d="${path}" transform="translate(${x}, 0)"${digit === '0' ? ' fill="none" fill-opacity="0"' : ''}/>`;
+      }).join('');
       outerStrokes.push(
         `<g fill="none" stroke="url(#${gradientId})" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">${paths}</g>`
       );
       innerStrokes.push(
-        `<g fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">${paths}</g>`
+        `<g fill="none" stroke="${innerStroke}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">${paths}</g>`
       );
     });
 
