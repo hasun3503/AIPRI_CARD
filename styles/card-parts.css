@@ -51,6 +51,12 @@
     pointer-events: none;
   }
   .back-song-image[hidden] { display: none; }
+  .back-song-image.draggable-el {
+    pointer-events: auto;
+    overflow: hidden;
+    cursor: grab;
+  }
+  #backSongImage.selected-el { z-index: 3 !important; }
   .back-front-overlay,
   .back-logo-overlay {
     position: absolute;
@@ -177,7 +183,6 @@
     transform-origin: center center;
     pointer-events: none;
   }
-  .ribbon-text.draggable-el { pointer-events: auto; }
 
   .bp-number-text {
     position: absolute;

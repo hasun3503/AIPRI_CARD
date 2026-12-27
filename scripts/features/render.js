@@ -137,7 +137,8 @@ const CanvasRenderModule = (() => {
 
     // 선택된 요소 배지 표시
     const meta = ConfigModule.ELEMENTS_META[state.selectedElement];
-    document.getElementById('selectedBadge').textContent = `선택 요소: ${meta ? meta.label : '없음'}`;
+    document.getElementById('selectedBadge').textContent =
+      `선택 요소: ${state.selectedElement === 'backSong' ? '뒷면 SONG 이미지' : meta ? meta.label : '없음'}`;
 
     // 드래그 요소 선택 하이라이트 및 좌표 동기화
     const signMode = state.rarity === 'SIGN';
@@ -168,7 +169,7 @@ const CanvasRenderModule = (() => {
     const frontImage = document.getElementById('previewCharImg');
     const backImage = document.getElementById('backCharImg');
     const backSongImage = document.getElementById('backSongImage');
-    const songWindow = ConfigModule.BACK_SONG_IMAGE_WINDOW;
+    const songWindow = state.backSongWindow || ConfigModule.BACK_SONG_IMAGE_WINDOW;
     backSongImage.style.left = `${songWindow.x * 100}%`;
     backSongImage.style.top = `${songWindow.y * 100}%`;
     backSongImage.style.width = `${songWindow.width * 100}%`;
@@ -177,6 +178,7 @@ const CanvasRenderModule = (() => {
     backImage.src = state.backImageSrc || '';
     backSongImage.src = state.backSongImageSrc || '';
     backSongImage.hidden = !state.backSongImageSrc;
+    backSongImage.classList.toggle('selected-el', state.selectedElement === 'backSong');
     document.getElementById('el-charImg').classList.toggle('has-image', Boolean(state.frontImageSrc));
     document.getElementById('el-backChar').classList.toggle('has-image', Boolean(state.backImageSrc));
     const nameTextElement = document.getElementById('frontNameRibbonText');
@@ -437,6 +439,7 @@ const CanvasRenderModule = (() => {
     } else if (tab === 'size') {
       const fs = state.sizes.charImg || { width: 272, height: 400 };
       const bs = state.sizes.backChar || { width: 172, height: 364 };
+      const songWindow = state.backSongWindow || ConfigModule.BACK_SONG_IMAGE_WINDOW;
       const nameStyle = state.ribbonTextStyles?.name || ConfigModule.RIBBON_TEXT_LAYOUT.name;
       const coordStyle = state.ribbonTextStyles?.coord || ConfigModule.RIBBON_TEXT_LAYOUT.coord;
       const sizeRow = (label, key, sz) => `
@@ -467,6 +470,26 @@ const CanvasRenderModule = (() => {
               onchange="StateModule.updateRibbonTextStyle('${key}', 'curve', Number(this.value))">
           </label>
         </div>`;
+      const songWindowRow = `
+        <div class="theme-row">
+          <span class="theme-label">뒷면 SONG 이미지</span>
+          <label class="control-label">위치 X
+            <input class="input-sm" type="number" min="0" max="100" step="0.1" value="${(songWindow.x * 100).toFixed(1)}"
+              onchange="StateModule.updateBackSongWindow('x', Number(this.value) / 100)">
+          </label>
+          <label class="control-label">위치 Y
+            <input class="input-sm" type="number" min="0" max="100" step="0.1" value="${(songWindow.y * 100).toFixed(1)}"
+              onchange="StateModule.updateBackSongWindow('y', Number(this.value) / 100)">
+          </label>
+          <label class="control-label">가로
+            <input class="input-sm" type="number" min="1" max="100" step="0.1" value="${(songWindow.width * 100).toFixed(1)}"
+              onchange="StateModule.updateBackSongWindow('width', Number(this.value) / 100)">
+          </label>
+          <label class="control-label">세로
+            <input class="input-sm" type="number" min="1" max="100" step="0.1" value="${(songWindow.height * 100).toFixed(1)}"
+              onchange="StateModule.updateBackSongWindow('height', Number(this.value) / 100)">
+          </label>
+        </div>`;
       drawer.innerHTML = `
         <div class="drawer-info">
           <h4>사이즈 조절 (카드 / 업로드 사진)</h4>
@@ -479,6 +502,7 @@ const CanvasRenderModule = (() => {
           </label>
           ${sizeRow('앞면 사진', 'charImg', fs)}
           ${sizeRow('뒷면 사진', 'backChar', bs)}
+          ${songWindowRow}
           ${ribbonStyleRow('위 리본 글씨', 'name', nameStyle)}
           ${ribbonStyleRow('아래 리본 글씨', 'coord', coordStyle)}
         </div>

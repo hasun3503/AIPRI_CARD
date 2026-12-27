@@ -35,7 +35,7 @@ const ConfigModule = (() => {
 
   // 사용자가 이동할 수 있는 요소 (사진과 리본 글씨 블록)
   // → 나머지 기본 틀 파츠(리본 이미지·배지·엠블럼·별·프레임)는 전부 고정
-  const MOVABLE_ELEMENTS = new Set(['charImg', 'backChar', 'nameText', 'coordText']);
+  const MOVABLE_ELEMENTS = new Set(['charImg', 'backChar', 'nameText', 'coordText', 'backSong']);
 
   const RIBBON_TEXT_LAYOUT = {
     name: { x: -35, y: 4, width: 142, height: 35, angle: -33, curve: 0.02, fontSize: 14, minFontSize: 7, align: 'center' },
