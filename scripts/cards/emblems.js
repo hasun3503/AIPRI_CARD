@@ -5,8 +5,9 @@
 const EmblemModule = (() => {
   const ASSET_DIR = 'card_parts/emblems/';
   const DEFAULT_VARIANT = 'fashion';
-  const EMBLEM_NAMES = ['fashion'];
+  const EMBLEM_NAMES = ['fashion', 'song', 'space', 'jewel', 'dance', 'neon'];
   const GROUP_23_RARITIES = new Set(['2', '3', 'SP']);
+  
 
   const VARIANTS = EMBLEM_NAMES.map((name) => ({
     id: name,
