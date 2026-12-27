@@ -73,9 +73,10 @@ const BpNumberModule = (() => {
       gradients.push(
         `<linearGradient id="${gradientId}" gradientUnits="userSpaceOnUse" x1="${-x}" y1="0" x2="${totalWidth - x}" y2="0">${stops}</linearGradient>`
       );
-      const paths = glyph.paths.map((path) =>
-        `<path d="${path}" transform="translate(${x}, 0)"${digit === '0' ? ' fill="none" fill-opacity="0"' : ''}/>`
-      ).join('');
+      const paths = glyph.paths.map((path, pathIndex) => {
+        if (rarity === '4' && digit === '0' && pathIndex === 1) return '';
+        return `<path d="${path}" transform="translate(${x}, 0)"${digit === '0' ? ' fill="none" fill-opacity="0"' : ''}/>`;
+      }).join('');
       outerStrokes.push(
         `<g fill="none" stroke="url(#${gradientId})" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">${paths}</g>`
       );

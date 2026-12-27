@@ -308,6 +308,10 @@ const CanvasRenderModule = (() => {
           <button class="btn btn-primary" onclick="document.getElementById('fileInputFront').click()">📁 앞면 사진 선택</button>
           <button class="btn" onclick="document.getElementById('fileInputBack').click()">📁 뒷면 사진 선택</button>
           <button class="btn" onclick="document.getElementById('fileInputSong').click()">🎵 뒷면 SONG 이미지 선택</button>
+          <button class="btn" type="button" aria-pressed="${state.backLogoVisible !== false}"
+            onclick="StateModule.setState({ backLogoVisible: ${state.backLogoVisible === false} })">
+            뒷면 아이프리 로고 ${state.backLogoVisible !== false ? '끄기' : '켜기'}
+          </button>
         </div>
       `;
     } else if (tab === 'select') {
@@ -507,10 +511,6 @@ const CanvasRenderModule = (() => {
           <label class="control-label">색상 <input type="color" value="${color}"
             onchange="StateModule.updateElementColor('${state.selectedElement}', this.value)"></label>
           <button class="btn" onclick="StateModule.updateElementColor('${state.selectedElement}', '')">기본색</button>
-          <button class="btn" type="button" aria-pressed="${state.backLogoVisible !== false}"
-            onclick="StateModule.setState({ backLogoVisible: ${state.backLogoVisible === false} })">
-            뒷면 아이프리 로고 ${state.backLogoVisible !== false ? '끄기' : '켜기'}
-          </button>
         </div>
       `;
     } else if (tab === 'emblem') {
