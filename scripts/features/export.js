@@ -352,7 +352,11 @@ const ExportModule = (() => {
         const backFrontOverlay = await loadThemedImage(backFrontSrc, backTheme);
         const backLogoOverlay = state.backLogoVisible === false
           ? null
-          : await loadThemedImage('card_parts/back_logo_2,3,4star.png', backTheme);
+          : await loadThemedImage(
+              'card_parts/back_logo_2,3,4star.png',
+              backTheme,
+              { exclude: state.backLogoRecolor === false }
+            );
         ctx.drawImage(backImage, 0, topY, CW, CH);
         if (backSongImage) {
           drawCover(

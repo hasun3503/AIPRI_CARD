@@ -1,7 +1,7 @@
 /**
  * =========================================================================
  * [MODULE 1-B] RecolorModule: 앞면 테마 배경색을 이미지에 적용한다.
- *   - 각 픽셀의 색조 차이와 명암을 유지하면서 대표 색조만 이동한다.
+ *   - 선택한 대표 색은 HEX 값 그대로 적용하고, 주변 음영은 원본 명암을 보존한다.
  *   - 합쳐진 앞면은 보호 마스크로 POWER·별·로고 색을 보존한다.
  * =========================================================================
  */
@@ -145,9 +145,14 @@ const RecolorModule = (() => {
     cx.drawImage(img, 0, 0);
     let data;
     try { data = cx.getImageData(0, 0, cv.width, cv.height).data; }
-    catch (e) { const r = { hue: 340, sat: 0.5 }; hueCache.set(cacheKey, r); return r; }
+    catch (e) {
+      const r = { hue: 340, sat: 0.5, lightness: 0.5 };
+      hueCache.set(cacheKey, r);
+      return r;
+    }
     const bins = new Array(36).fill(0);
     const hueSums = new Array(36).fill(0);
+    const lightnessSums = new Array(36).fill(0);
     const cnts = new Array(36).fill(0);
     for (let i = 0; i < data.length; i += 4) {
       if (data[i + 3] < 40) continue;
@@ -156,6 +161,7 @@ const RecolorModule = (() => {
       const b = Math.floor(c.h / 10) % 36;
       bins[b] += c.s;
       hueSums[b] += c.h * c.s;
+      lightnessSums[b] += c.l * c.s;
       cnts[b]++;
     }
     let best = 0, bv = -1, total = 0;
@@ -163,6 +169,7 @@ const RecolorModule = (() => {
     const res = {
       hue: bins[best] > 0 ? hueSums[best] / bins[best] : best * 10 + 5,
       sat: cnts[best] > 0 ? Math.min(1, bins[best] / cnts[best]) : 0,
+      lightness: bins[best] > 0 ? lightnessSums[best] / bins[best] : 0.5,
       count: total
     };
     hueCache.set(cacheKey, res);
@@ -205,9 +212,16 @@ const RecolorModule = (() => {
         const x = pixelIndex % cv.width, y = Math.floor(pixelIndex / cv.width);
         if (protectedMask && protectedMask[pixelIndex]) continue;
         if (opts.preserveColorRegions && isPreservedByColorRegion(x, y, d[i], d[i + 1], d[i + 2], opts.preserveColorRegions)) continue;
-        const shiftedHue = (c.h + tc.h - dom.hue + 360) % 360;
-        const shiftedSat = Math.max(0, Math.min(1, c.s + tc.s - dom.sat));
-        const out = hslToRgb(shiftedHue, shiftedSat, c.l);         // hue/채도 차이와 명암을 유지
+        const lightnessDelta = c.l - dom.lightness;
+        let out;
+        if (Math.abs(lightnessDelta) <= 0.035) {
+          out = t;
+        } else {
+          const shiftedHue = (c.h + tc.h - dom.hue + 360) % 360;
+          const shiftedSat = Math.max(0, Math.min(1, c.s + tc.s - dom.sat));
+          const targetLightness = Math.max(0, Math.min(1, tc.l + lightnessDelta * 0.55));
+          out = hslToRgb(shiftedHue, shiftedSat, targetLightness);
+        }
         d[i] = out.r; d[i + 1] = out.g; d[i + 2] = out.b;
       }
       cx.putImageData(id, 0, 0);
