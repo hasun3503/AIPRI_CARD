@@ -37,6 +37,7 @@
       <button class="btn" id="btnOpenAuth">로그인 / 내 카드함</button>
       <button class="btn btn-pink" id="btnQuickSave">저장하기</button>
       <button class="btn btn-primary" id="btnOpenNotice" type="button" aria-haspopup="dialog" aria-controls="noticeModal">공지사항</button>
+      <button class="btn" id="btnOpenGuide" type="button" aria-haspopup="dialog" aria-controls="guideModal">사용 가이드</button>
       <button class="btn" id="btnTheme" type="button" aria-label="테마 전환">🌙</button>
       <button class="btn" id="btnFullscreen" type="button" aria-label="전체 화면">⛶</button>
       <button class="btn" id="btnResetAll">↺ 기본 복원</button>
@@ -165,6 +166,16 @@
       <div class="modal-header">
         <h3 id="noticeModalTitle" style="font-size:18px; font-weight:900;">📢 공지사항 / 업데이트</h3>
         <button class="btn" id="btnCloseNotice" type="button" aria-label="공지사항 닫기">✕</button>
+      </div>
+
+      <div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle" aria-hidden="true">
+        <section class="modal-card notice-modal-card">
+          <div class="modal-header">
+            <h3 id="guideModalTitle" style="font-size:18px; font-weight:900;">📖 사용 가이드</h3>
+            <button class="btn" id="btnCloseGuide" type="button" aria-label="사용 가이드 닫기">✕</button>
+          </div>
+          <iframe class="notice-frame" src="guide.html" title="사용 가이드 내용"></iframe>
+        </section>
       </div>
       <iframe class="notice-frame" src="notice.html" title="공지사항 내용"></iframe>
     </section>

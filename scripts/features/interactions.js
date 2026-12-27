@@ -315,6 +315,25 @@ const InteractionModule = (() => {
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && noticeModal.classList.contains('open')) closeNotice();
     });
+
+    const guideModal = document.getElementById('guideModal');
+    const closeGuide = () => {
+      guideModal.classList.remove('open');
+      guideModal.setAttribute('aria-hidden', 'true');
+      document.getElementById('btnOpenGuide').focus();
+    };
+    document.getElementById('btnOpenGuide').onclick = () => {
+      guideModal.classList.add('open');
+      guideModal.setAttribute('aria-hidden', 'false');
+      document.getElementById('btnCloseGuide').focus();
+    };
+    document.getElementById('btnCloseGuide').onclick = closeGuide;
+    guideModal.addEventListener('click', (event) => {
+      if (event.target === guideModal) closeGuide();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && guideModal.classList.contains('open')) closeGuide();
+    });
   };
 
   return { initDragAndDrop, bindUIEvents, loadSlot, overwriteSlot, removeSlot };
