@@ -7,7 +7,7 @@ const EmblemModule = (() => {
   const DEFAULT_VARIANT = 'fashion';
   const EMBLEM_NAMES = ['fashion', 'song', 'space', 'jewel', 'dance', 'neon'];
   const GROUP_23_RARITIES = new Set(['2', '3', 'SP']);
-  
+  const EMBLEM_NO_RECOLOR = new Set(['space', 'jewel', 'neon']);
 
   const VARIANTS = EMBLEM_NAMES.map((name) => ({
     id: name,
@@ -34,5 +34,7 @@ const EmblemModule = (() => {
     return variant ? variant.label : DEFAULT_VARIANT;
   };
 
-  return { DEFAULT_VARIANT, getVariants, getVariantId, getLabel, getAssetPath };
+  const shouldRecolor = (variantId) => !EMBLEM_NO_RECOLOR.has(getVariantId(variantId));
+
+  return { DEFAULT_VARIANT, getVariants, getVariantId, getLabel, getAssetPath, shouldRecolor };
 })();
